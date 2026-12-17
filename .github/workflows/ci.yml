@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Package UXP plugin (.ccx)
+        run: |
+          cd dist-uxp
+          zip -r ../ig-frame-studio.ccx .
+
+      - name: Upload UXP plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ig-frame-studio-uxp
+          path: |
+            ig-frame-studio.ccx
+            dist-uxp/

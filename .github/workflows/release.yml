@@ -1,0 +1,39 @@
+name: Release UXP Plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:uxp
+
+      - name: Package .ccx installer
+        run: |
+          cd dist-uxp
+          zip -r "../ig-frame-studio-${GITHUB_REF_NAME}.ccx" .
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "ig-frame-studio-${GITHUB_REF_NAME}.ccx" \
+            --title "IG Frame Studio ${GITHUB_REF_NAME}" \
+            --generate-notes

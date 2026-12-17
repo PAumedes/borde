@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 function uxpBundlePlugin(): Plugin {
@@ -13,6 +13,10 @@ function uxpBundlePlugin(): Plugin {
         resolve(__dirname, "manifest.json"),
         resolve(outDir, "manifest.json")
       );
+      const iconsSrc = resolve(__dirname, "icons");
+      if (existsSync(iconsSrc)) {
+        cpSync(iconsSrc, resolve(outDir, "icons"), { recursive: true });
+      }
       const uxpHtml = `<!DOCTYPE html>
 <html lang="en">
   <head>

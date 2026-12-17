@@ -2,7 +2,30 @@
   "name": "ps-ig-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "Photoshop UXP plugin for creating Instagram post & story layouts with passe-partout, diptych/triptych templates, and film grain.",
+  "description": "Photoshop UXP plugin for Instagram post & story layouts with passe-partout, diptych/triptych templates, and film grain.",
+  "author": "Patricio Aumedes <patricioaumedes@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/PAumedes/ps-ig-studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PAumedes/ps-ig-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PAumedes/ps-ig-studio/issues"
+  },
+  "keywords": [
+    "photoshop",
+    "photoshop-plugin",
+    "uxp",
+    "adobe-photoshop",
+    "instagram",
+    "passe-partout",
+    "diptych",
+    "triptych",
+    "collage",
+    "film-grain",
+    "photography"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

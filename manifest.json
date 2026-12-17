@@ -1,6 +1,6 @@
 {
   "manifestVersion": 5,
-  "id": "ig-frame-studio-dev",
+  "id": "com.paumedes.ig-frame-studio",
   "name": "IG Frame Studio",
   "version": "0.1.0",
   "main": "index.html",
@@ -16,6 +16,40 @@
   "requiredPermissions": {
     "localFileSystem": "fullAccess"
   },
+  "icons": [
+    {
+      "width": 23,
+      "height": 23,
+      "path": "icons/icon-dark@1x.png",
+      "scale": [1],
+      "theme": ["darkest", "dark", "medium"],
+      "species": ["pluginList"]
+    },
+    {
+      "width": 46,
+      "height": 46,
+      "path": "icons/icon-dark@2x.png",
+      "scale": [2],
+      "theme": ["darkest", "dark", "medium"],
+      "species": ["pluginList"]
+    },
+    {
+      "width": 23,
+      "height": 23,
+      "path": "icons/icon-light@1x.png",
+      "scale": [1],
+      "theme": ["lightest", "light"],
+      "species": ["pluginList"]
+    },
+    {
+      "width": 46,
+      "height": 46,
+      "path": "icons/icon-light@2x.png",
+      "scale": [2],
+      "theme": ["lightest", "light"],
+      "species": ["pluginList"]
+    }
+  ],
   "entrypoints": [
     {
       "type": "panel",
@@ -26,7 +60,37 @@
       "minimumSize": { "width": 320, "height": 540 },
       "maximumSize": { "width": 800, "height": 1400 },
       "preferredDockedSize": { "width": 360, "height": 760 },
-      "preferredFloatingSize": { "width": 420, "height": 820 }
+      "preferredFloatingSize": { "width": 420, "height": 820 },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/icon-dark@1x.png",
+          "scale": [1],
+          "theme": ["darkest", "dark", "medium"]
+        },
+        {
+          "width": 46,
+          "height": 46,
+          "path": "icons/icon-dark@2x.png",
+          "scale": [2],
+          "theme": ["darkest", "dark", "medium"]
+        },
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/icon-light@1x.png",
+          "scale": [1],
+          "theme": ["lightest", "light"]
+        },
+        {
+          "width": 46,
+          "height": 46,
+          "path": "icons/icon-light@2x.png",
+          "scale": [2],
+          "theme": ["lightest", "light"]
+        }
+      ]
     }
   ]
 }
