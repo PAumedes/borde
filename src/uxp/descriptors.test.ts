@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildGrainDescriptors,
+  buildJpegSaveDescriptor,
+  buildKeylineEffectDescriptor,
+  buildNewDocumentDescriptor,
+  buildRgbColorDescriptor,
+  buildSelectRectDescriptor,
+} from "./descriptors";
+
+describe("Photoshop UXP batchPlay descriptor builders", () => {
+  it("uses Photoshop's 'grain' key for the green RGB channel", () => {
+    expect(buildRgbColorDescriptor("#102030")).toEqual({
+      _obj: "RGBColor",
+      red: 16,
+      grain: 32,
+      blue: 48,
+    });
+  });
+
+  it("builds a non-destructive 8-bit sRGB document descriptor", () => {
+    const desc = buildNewDocumentDescriptor(1080, 1350, true);
+    expect(desc._obj).toBe("make");
+    const doc = desc.new as Record<string, unknown>;
+    expect(doc.depth).toBe(8);
+    expect(doc.profile).toBe("sRGB IEC61966-2.1");
+  });
+
+  it("builds exact pixel rectangle selections for pane masks", () => {
+    const desc = buildSelectRectDescriptor({ x: 64, y: 64, width: 952, height: 1222 });
+    const to = desc.to as Record<string, { _value: number }>;
+    expect(to.left._value).toBe(64);
+    expect(to.top._value).toBe(64);
+    expect(to.right._value).toBe(1016);
+    expect(to.bottom._value).toBe(1286);
+  });
+
+  it("clips grain layer to Photos group only when target is 'photos'", () => {
+    const photosOnly = buildGrainDescriptors({
+      amount: 45,
+      size: 1.5,
+      roughness: 50,
+      monochrome: true,
+      target: "photos",
+    });
+    expect(photosOnly.some((d) => d._obj === "groupEvent")).toBe(true);
+    expect(photosOnly.some((d) => d._obj === "gaussianBlur")).toBe(true);
+
+    const wholeCanvas = buildGrainDescriptors({
+      amount: 45,
+      size: 0.6,
+      roughness: 50,
+      monochrome: false,
+      target: "canvas",
+    });
+    expect(wholeCanvas.some((d) => d._obj === "groupEvent")).toBe(false);
+    expect(wholeCanvas.some((d) => d._obj === "gaussianBlur")).toBe(false);
+  });
+
+  it("maps JPEG quality 60..100 cleanly into Photoshop's 1..12 scale", () => {
+    const desc = buildJpegSaveDescriptor("token-123", 90, true);
+    const asObj = desc.as as Record<string, unknown>;
+    expect(asObj.extendedQuality).toBe(11);
+    expect(desc.embedColorProfile).toBe(true);
+  });
+
+  it("builds inset keyline stroke effect descriptor", () => {
+    const desc = buildKeylineEffectDescriptor(3, "#CCCCCC");
+    const to = desc.to as { frameFX: { size: { _value: number } } };
+    expect(to.frameFX.size._value).toBe(3);
+  });
+});

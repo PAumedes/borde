@@ -1,3 +1,4 @@
+import { computeCanvasGrainParams } from "./grain";
 import { computeImagePlacement, computeLayout } from "./layout";
 import type { GrainConfig, LayoutConfig, Rect } from "./types";
 
@@ -7,6 +8,11 @@ export interface RenderOptions {
   /** Maximum longest side in px for fast preview rendering; omit for full export resolution */
   maxDimension?: number;
 }
+
+const GRAIN_SEED = 1337;
+const SELECTION_OUTLINE_COLOR = "#2680eb";
+const PLACEHOLDER_BG = "#2b2b2b";
+const PLACEHOLDER_TEXT = "#7a7a7a";
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -19,6 +25,10 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+function clampByte(v: number): number {
+  return Math.max(0, Math.min(255, Math.round(v)));
+}
+
 function drawFilmGrain(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -27,41 +37,32 @@ function drawFilmGrain(
   clipRects: Rect[] | null,
   renderScale: number
 ) {
-  if (grain.amount <= 0) return;
-
-  // Coarser grain size = smaller offscreen noise grid upscaled smoothly
-  const grainScale = Math.max(0.5, grain.size * Math.max(0.5, renderScale));
-  const noiseW = Math.max(16, Math.round(width / grainScale));
-  const noiseH = Math.max(16, Math.round(height / grainScale));
+  const params = computeCanvasGrainParams(grain, width, height, renderScale);
+  if (!params.enabled) return;
 
   const offscreen = document.createElement("canvas");
-  offscreen.width = noiseW;
-  offscreen.height = noiseH;
+  offscreen.width = params.noiseWidth;
+  offscreen.height = params.noiseHeight;
   const octx = offscreen.getContext("2d");
   if (!octx) return;
 
-  const imgData = octx.createImageData(noiseW, noiseH);
+  const imgData = octx.createImageData(params.noiseWidth, params.noiseHeight);
   const data = imgData.data;
-  const rand = mulberry32(1337);
-
-  // Roughness controls contrast/clumpiness of the noise distribution
-  const contrast = 0.55 + (grain.roughness / 100) * 1.35;
-  const strength = (grain.amount / 100) * 115 * contrast;
+  const rand = mulberry32(GRAIN_SEED);
 
   for (let i = 0; i < data.length; i += 4) {
-    // Approximate Gaussian via sum of 3 uniforms centered at 0
     const g1 = (rand() + rand() + rand() - 1.5) * 1.15;
-    if (grain.monochrome) {
-      const v = Math.max(0, Math.min(255, Math.round(128 + g1 * strength)));
+    if (params.monochrome) {
+      const v = clampByte(128 + g1 * params.strength);
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v;
     } else {
       const g2 = (rand() + rand() + rand() - 1.5) * 1.15;
       const g3 = (rand() + rand() + rand() - 1.5) * 1.15;
-      data[i] = Math.max(0, Math.min(255, Math.round(128 + g1 * strength)));
-      data[i + 1] = Math.max(0, Math.min(255, Math.round(128 + g2 * strength)));
-      data[i + 2] = Math.max(0, Math.min(255, Math.round(128 + g3 * strength)));
+      data[i] = clampByte(128 + g1 * params.strength);
+      data[i + 1] = clampByte(128 + g2 * params.strength);
+      data[i + 2] = clampByte(128 + g3 * params.strength);
     }
     data[i + 3] = 255;
   }
@@ -77,9 +78,65 @@ function drawFilmGrain(
     ctx.clip();
   }
   ctx.globalCompositeOperation = "soft-light";
-  ctx.globalAlpha = Math.min(1, 0.25 + (grain.amount / 100) * 0.75);
-  ctx.imageSmoothingEnabled = grain.size >= 1.1;
+  ctx.globalAlpha = params.alpha;
+  ctx.imageSmoothingEnabled = params.smooth;
   ctx.drawImage(offscreen, 0, 0, width, height);
+  ctx.restore();
+}
+
+function drawPaneContent(
+  ctx: CanvasRenderingContext2D,
+  pane: Rect,
+  scaledPane: Rect,
+  img: HTMLImageElement | undefined,
+  paneIndex: number,
+  config: LayoutConfig,
+  renderScale: number
+) {
+  const paneState = config.panes[paneIndex] ?? config.panes[0];
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(scaledPane.x, scaledPane.y, scaledPane.width, scaledPane.height);
+  ctx.clip();
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const placement = computeImagePlacement(
+      pane,
+      img.naturalWidth,
+      img.naturalHeight,
+      paneState.fitMode,
+      paneState.zoom,
+      paneState.panX,
+      paneState.panY
+    );
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(
+      img,
+      placement.drawRect.x * renderScale,
+      placement.drawRect.y * renderScale,
+      placement.drawRect.width * renderScale,
+      placement.drawRect.height * renderScale
+    );
+  } else {
+    ctx.fillStyle = PLACEHOLDER_BG;
+    ctx.fillRect(
+      scaledPane.x,
+      scaledPane.y,
+      scaledPane.width,
+      scaledPane.height
+    );
+    ctx.fillStyle = PLACEHOLDER_TEXT;
+    ctx.font = `${Math.max(12, Math.round(18 * renderScale))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      `${paneIndex + 1}`,
+      scaledPane.x + scaledPane.width / 2,
+      scaledPane.y + scaledPane.height / 2
+    );
+  }
   ctx.restore();
 }
 
@@ -107,7 +164,6 @@ export function renderLayoutToCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return { renderScale };
 
-  // 1. Background / passe-partout
   ctx.fillStyle = config.backgroundColor;
   ctx.fillRect(0, 0, w, h);
 
@@ -118,79 +174,40 @@ export function renderLayoutToCanvas(
     height: p.height * renderScale,
   }));
 
-  // 2. Draw each pane
   for (let i = 0; i < layout.panes.length; i++) {
-    const pane = layout.panes[i];
-    const scaledPane = scaledPanes[i];
     const paneState = config.panes[i] ?? config.panes[0];
-
     const sourceId =
       config.sourceMode === "single"
         ? config.panes[0]?.photoId
         : paneState?.photoId;
     const img = sourceId ? loadedImages.get(sourceId) : undefined;
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(scaledPane.x, scaledPane.y, scaledPane.width, scaledPane.height);
-    ctx.clip();
+    drawPaneContent(
+      ctx,
+      layout.panes[i],
+      scaledPanes[i],
+      img,
+      i,
+      config,
+      renderScale
+    );
 
-    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const placement = computeImagePlacement(
-        pane,
-        img.naturalWidth,
-        img.naturalHeight,
-        paneState.fitMode,
-        paneState.zoom,
-        paneState.panX,
-        paneState.panY
-      );
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(
-        img,
-        placement.drawRect.x * renderScale,
-        placement.drawRect.y * renderScale,
-        placement.drawRect.width * renderScale,
-        placement.drawRect.height * renderScale
-      );
-    } else {
-      ctx.fillStyle = "#2b2b2b";
-      ctx.fillRect(
-        scaledPane.x,
-        scaledPane.y,
-        scaledPane.width,
-        scaledPane.height
-      );
-      ctx.fillStyle = "#7a7a7a";
-      ctx.font = `${Math.max(12, Math.round(18 * renderScale))}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        `Pane ${i + 1}`,
-        scaledPane.x + scaledPane.width / 2,
-        scaledPane.y + scaledPane.height / 2
-      );
-    }
-    ctx.restore();
-
-    // 3. Keyline stroke inside pane
     if (layout.keylinePx > 0) {
       const strokeW = Math.max(1, layout.keylinePx * renderScale);
+      const sp = scaledPanes[i];
       ctx.save();
       ctx.strokeStyle = config.passePartout.keylineColor;
       ctx.lineWidth = strokeW;
       ctx.strokeRect(
-        scaledPane.x + strokeW / 2,
-        scaledPane.y + strokeW / 2,
-        scaledPane.width - strokeW,
-        scaledPane.height - strokeW
+        sp.x + strokeW / 2,
+        sp.y + strokeW / 2,
+        sp.width - strokeW,
+        sp.height - strokeW
       );
       ctx.restore();
     }
   }
 
-  // 4. Film grain pass
   if (config.grain.amount > 0) {
     drawFilmGrain(
       ctx,
@@ -202,7 +219,6 @@ export function renderLayoutToCanvas(
     );
   }
 
-  // 5. Optional selection outline in interactive preview
   if (
     options.showSelectionOutline &&
     options.selectedPaneIndex != null &&
@@ -210,7 +226,7 @@ export function renderLayoutToCanvas(
   ) {
     const sel = scaledPanes[options.selectedPaneIndex];
     ctx.save();
-    ctx.strokeStyle = "#2680eb";
+    ctx.strokeStyle = SELECTION_OUTLINE_COLOR;
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
     ctx.strokeRect(sel.x + 1, sel.y + 1, sel.width - 2, sel.height - 2);
@@ -238,11 +254,8 @@ export function sampleMutedColorFromImage(img: HTMLImageElement): string {
     g += data[i + 1];
     b += data[i + 2];
   }
-  r = Math.round(r / count);
-  g = Math.round(g / count);
-  b = Math.round(b / count);
 
-  const toHex = (n: number) => n.toString(16).padStart(2, "0");
+  const toHex = (n: number) => Math.round(n / count).toString(16).padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 

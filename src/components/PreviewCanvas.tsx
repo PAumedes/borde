@@ -1,0 +1,208 @@
+import {
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
+import { renderLayoutToCanvas } from "../engine/canvasRenderer";
+import { clamp } from "../engine/layout";
+import type { ComputedLayout, LayoutConfig, PaneState } from "../engine/types";
+import type { TranslationKey } from "../i18n/translations";
+
+interface PreviewCanvasProps {
+  config: LayoutConfig;
+  layout: ComputedLayout;
+  paneCount: number;
+  selectedPane: number;
+  loadedImages: Map<string, HTMLImageElement>;
+  onSelectPane: (index: number) => void;
+  onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
+  onSwapPanes: () => void;
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+}
+
+const PREVIEW_MAX_DIM = 960;
+const PAN_SENSITIVITY = 2.6;
+const WHEEL_ZOOM_STEP = 0.1;
+
+export function PreviewCanvas({
+  config,
+  layout,
+  paneCount,
+  selectedPane,
+  loadedImages,
+  onSelectPane,
+  onUpdatePane,
+  onSwapPanes,
+  t,
+}: PreviewCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragStateRef = useRef<{
+    paneIndex: number;
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    renderLayoutToCanvas(canvas, config, loadedImages, {
+      maxDimension: PREVIEW_MAX_DIM,
+      selectedPaneIndex: paneCount > 1 ? selectedPane : null,
+      showSelectionOutline: paneCount > 1,
+    });
+  }, [config, loadedImages, selectedPane, paneCount]);
+
+  const hitTestPane = (clientX: number, clientY: number): number | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const normX = ((clientX - rect.left) / rect.width) * layout.canvasWidth;
+    const normY = ((clientY - rect.top) / rect.height) * layout.canvasHeight;
+
+    for (let i = 0; i < layout.panes.length; i++) {
+      const p = layout.panes[i];
+      if (
+        normX >= p.x &&
+        normX <= p.x + p.width &&
+        normY >= p.y &&
+        normY <= p.y + p.height
+      ) {
+        return i;
+      }
+    }
+    return null;
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const hit = hitTestPane(e.clientX, e.clientY);
+    if (hit == null) return;
+    onSelectPane(hit);
+    const pane = config.panes[hit];
+    dragStateRef.current = {
+      paneIndex: hit,
+      startX: e.clientX,
+      startY: e.clientY,
+      startPanX: pane.panX,
+      startPanY: pane.panY,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const drag = dragStateRef.current;
+    const canvas = canvasRef.current;
+    if (!drag || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const dx =
+      ((e.clientX - drag.startX) / Math.max(1, rect.width)) * PAN_SENSITIVITY;
+    const dy =
+      ((e.clientY - drag.startY) / Math.max(1, rect.height)) * PAN_SENSITIVITY;
+
+    onUpdatePane(drag.paneIndex, {
+      panX: clamp(drag.startPanX + dx, -1, 1),
+      panY: clamp(drag.startPanY + dy, -1, 1),
+    });
+  };
+
+  const handlePointerUp = () => {
+    dragStateRef.current = null;
+  };
+
+  const handleWheel = (e: ReactWheelEvent<HTMLCanvasElement>) => {
+    const idx = hitTestPane(e.clientX, e.clientY) ?? selectedPane;
+    const pane = config.panes[idx];
+    if (!pane) return;
+    const delta = e.deltaY < 0 ? WHEEL_ZOOM_STEP : -WHEEL_ZOOM_STEP;
+    onUpdatePane(idx, {
+      zoom: clamp(Number((pane.zoom + delta).toFixed(2)), 1, 4),
+    });
+  };
+
+  const activePane = config.panes[selectedPane] ?? config.panes[0];
+
+  return (
+    <section className="preview-column">
+      <div className="canvas-stage">
+        <canvas
+          ref={canvasRef}
+          className="preview-canvas"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={handleWheel}
+          title={t("canvas.tooltip")}
+        />
+      </div>
+
+      <div className="pane-toolbar">
+        <div className="pane-tabs">
+          {Array.from({ length: paneCount }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              className={`pill-btn ${selectedPane === i ? "active" : ""}`}
+              onClick={() => onSelectPane(i)}
+            >
+              {t("pane.label", { n: i + 1 })}
+            </button>
+          ))}
+        </div>
+
+        <div className="pane-controls">
+          <label className="zoom-inline">
+            <span className="slider-value">
+              {t("pane.zoom", { value: activePane.zoom.toFixed(1) })}
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={4}
+              step={0.05}
+              value={activePane.zoom}
+              className="zoom-range"
+              onChange={(e) =>
+                onUpdatePane(selectedPane, { zoom: Number(e.target.value) })
+              }
+            />
+          </label>
+
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() =>
+              onUpdatePane(selectedPane, {
+                fitMode: activePane.fitMode === "cover" ? "contain" : "cover",
+              })
+            }
+          >
+            {activePane.fitMode === "cover" ? t("pane.fill") : t("pane.fit")}
+          </button>
+
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() =>
+              onUpdatePane(selectedPane, { zoom: 1, panX: 0, panY: 0 })
+            }
+          >
+            {t("pane.reset")}
+          </button>
+
+          {paneCount > 1 && config.sourceMode === "multi" && (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={onSwapPanes}
+            >
+              {t("pane.swap")}
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
