@@ -62,6 +62,8 @@ Always run `npm run typecheck && npm test && npm run build` before committing ch
 
 ## Testing & Engineering Conventions
 
-- Keep geometry and template math pure in `src/engine/layout.ts` and add unit tests in `src/engine/layout.test.ts` for any new aspect ratio, template, margin, or placement behavior.
+- **TDD**: Write failing Vitest unit tests first before adding or changing logic in `src/engine/`, `src/uxp/descriptors.ts`, or `src/i18n/`.
+- **Martin Fowler's Refactoring principles**: Keep components and functions small and single-responsibility; extract pure domain helpers (`color.ts`, `grain.ts`, `layout.ts`, `descriptors.ts`) away from React and Photoshop UXP I/O; replace magic numbers with named constants; eliminate duplicated logic.
+- **Bilingual (EN / ES) parity**: Every user-facing string in the app (`src/i18n/translations.ts`) and docs (`docs/*.html`) must exist in both English and Spanish. `src/i18n/i18n.test.ts` enforces 100% key parity.
 - Default branch is `main`. Keep commits clean and focused.
 - Releases are cut by pushing a semver tag (`git tag vX.Y.Z && git push origin vX.Y.Z`), which triggers `.github/workflows/release.yml` to build and publish the `.ccx` installer.

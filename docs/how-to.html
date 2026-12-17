@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How-To Guides — IG Frame Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./i18n.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html" data-preserve-lang="./index.html">
+          <span>IG Frame Studio</span>
+        </a>
+        <nav class="nav-links">
+          <a href="./index.html" data-preserve-lang="./index.html" data-en="Overview" data-es="Inicio">Overview</a>
+          <a class="active" href="./how-to.html" data-preserve-lang="./how-to.html" data-en="How-To Guides" data-es="Guías Paso a Paso">How-To Guides</a>
+          <a href="./help.html" data-preserve-lang="./help.html" data-en="Help & Reference" data-es="Ayuda y Referencia">Help &amp; Reference</a>
+          <a href="https://github.com/PAumedes/ps-ig-studio" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang-btn="en">EN</button>
+            <button type="button" data-lang-btn="es">ES</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <h1 data-en="How-To Guides" data-es="Guías Paso a Paso">How-To Guides</h1>
+      <p
+        style="color: var(--muted); margin-bottom: 24px;"
+        data-en="Step-by-step workflows for installing IG Frame Studio in Photoshop and crafting Instagram posts and stories."
+        data-es="Flujos paso a paso para instalar IG Frame Studio en Photoshop y crear publicaciones e historias para Instagram."
+      ></p>
+
+      <section class="guide-section" id="install">
+        <h2 data-en="1. Install in Adobe Photoshop" data-es="1. Instalar en Adobe Photoshop">1. Install in Adobe Photoshop</h2>
+        <p
+          style="color: var(--muted);"
+          data-en="Choose either the one-click <code>.ccx</code> release installer or developer mode via Adobe UXP Developer Tool (UDT)."
+          data-es="Elige entre el instalador <code>.ccx</code> en un clic desde Releases o el modo desarrollador con Adobe UXP Developer Tool (UDT)."
+        ></p>
+        <ol>
+          <li
+            data-en="<strong>From GitHub Releases (.ccx):</strong> Download <code>ig-frame-studio-vX.Y.Z.ccx</code> from the Releases page and double-click it to install via Creative Cloud Desktop."
+            data-es="<strong>Desde GitHub Releases (.ccx):</strong> Descarga <code>ig-frame-studio-vX.Y.Z.ccx</code> desde Releases y haz doble clic para instalarlo con Creative Cloud Desktop."
+          ></li>
+          <li
+            data-en="<strong>From Source (UDT):</strong> Run <code>npm install &amp;&amp; npm run build:uxp</code>, open UXP Developer Tool, click <strong>Add Plugin</strong>, pick <code>dist-uxp/manifest.json</code>, and click <strong>Load</strong>."
+            data-es="<strong>Desde el Código (UDT):</strong> Ejecuta <code>npm install &amp;&amp; npm run build:uxp</code>, abre UXP Developer Tool, haz clic en <strong>Add Plugin</strong>, selecciona <code>dist-uxp/manifest.json</code> y pulsa <strong>Load</strong>."
+          ></li>
+          <li
+            data-en="In Photoshop (24.4+), open <strong>Plugins → IG Frame Studio</strong>."
+            data-es="En Photoshop (24.4+), abre <strong>Plugins → IG Frame Studio</strong>."
+          ></li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="duplas-triptychs">
+        <h2 data-en="2. Create Multi-Photo Duplas &amp; Triptychs" data-es="2. Crear Duplas y Trípticos con Varias Fotos">2. Create Multi-Photo Duplas &amp; Triptychs</h2>
+        <ol>
+          <li
+            data-en="Select your Instagram aspect ratio (e.g. <code>4:5</code> for feed portrait or <code>9:16</code> for Story)."
+            data-es="Elige la relación de aspecto de Instagram (ej. <code>4:5</code> para feed vertical o <code>9:16</code> para Historia)."
+          ></li>
+          <li
+            data-en="Set <strong>Photo Mode</strong> to <strong>Multi-Photo</strong> and pick a Dupla or Triptych template."
+            data-es="Selecciona <strong>Modo de Fotos → Varias Fotos</strong> y elige una plantilla de Dupla o Tríptico."
+          ></li>
+          <li
+            data-en="Click each pane on the preview canvas (or Pane 1 / 2 / 3 buttons) and assign an open Photoshop document or local file."
+            data-es="Haz clic en cada panel del lienzo (o botones Panel 1 / 2 / 3) y asigna un documento abierto de Photoshop o archivo local."
+          ></li>
+          <li
+            data-en="Drag inside any pane to reframe, scroll to zoom, and click <strong>Swap</strong> to reorder panes."
+            data-es="Arrastra dentro de cualquier panel para reencuadrar, usa la rueda para zoom y pulsa <strong>Intercambiar</strong> para cambiar el orden."
+          ></li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="single-photo-detail">
+        <h2 data-en="3. Single-Photo Full + Detail Compositions" data-es="3. Composiciones Entera + Detalle con Una Sola Foto">3. Single-Photo Full + Detail Compositions</h2>
+        <ol>
+          <li
+            data-en="Switch <strong>Photo Mode</strong> to <strong>Single Photo (Crops)</strong> and select your primary photograph."
+            data-es="Cambia <strong>Modo de Fotos</strong> a <strong>Una Foto (Recortes)</strong> y selecciona tu fotografía principal."
+          ></li>
+          <li
+            data-en="Choose the <strong>Full + Detail</strong> template (or <strong>Feature Left / Feature Top</strong> for 3-pane detail studies)."
+            data-es="Elige la plantilla <strong>Entera + Detalle</strong> (o <strong>Destacada Izq. / Sup.</strong> para estudios de 3 paneles)."
+          ></li>
+          <li
+            data-en="Keep Pane 1 at <code>1.0×</code> for the full composition, then select Pane 2, zoom to <code>2.0×–3.0×</code>, and drag to highlight texture, eyes, or architectural details."
+            data-es="Deja el Panel 1 en <code>1.0×</code> para el plano general; selecciona el Panel 2, sube el zoom a <code>2.0×–3.0×</code> y arrastra para destacar texturas o detalles."
+          ></li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="passe-partout">
+        <h2 data-en="4. Gallery Passe-Partout &amp; Color Matching" data-es="4. Passe-Partout de Galería y Color de Fondo">4. Gallery Passe-Partout &amp; Color Matching</h2>
+        <ol>
+          <li
+            data-en="Open the <strong>Frame</strong> tab and set <strong>Outer Margin</strong> (e.g. <code>6%–10%</code>) and <strong>Inner Gutter</strong> (<code>16–24px</code>)."
+            data-es="Abre la pestaña <strong>Marco</strong> y ajusta <strong>Margen Exterior</strong> (ej. <code>6%–10%</code>) y <strong>Separación Interna</strong> (<code>16–24px</code>)."
+          ></li>
+          <li
+            data-en="Add <code>+2% to +5%</code> of <strong>Gallery Bottom Offset</strong> for classic museum mat weighting."
+            data-es="Agrega <code>+2% a +5%</code> en <strong>Desfase Inferior de Galería</strong> para un peso visual clásico de enmarcado museográfico."
+          ></li>
+          <li
+            data-en="Pick a swatch (Pure White, Gallery Warm, Black), enter any hex color, or click <strong>Match Photo</strong> to sample a harmonizing tone directly from your image."
+            data-es="Elige una muestra (Blanco Puro, Crema Galería, Negro), escribe un código Hex o pulsa <strong>Tono de Foto</strong> para extraer un color armónico de tu imagen."
+          ></li>
+        </ol>
+      </section>
+
+      <section class="guide-section" id="grain-export">
+        <h2 data-en="5. Film Grain &amp; Non-Destructive Export" data-es="5. Grano de Película y Exportación No Destructiva">5. Film Grain &amp; Non-Destructive Export</h2>
+        <ol>
+          <li
+            data-en="In the <strong>Grain</strong> tab, dial in <strong>Amount</strong> (15–35 for subtle 35mm texture), <strong>Size</strong> (1.1–1.8), and <strong>Roughness</strong>."
+            data-es="En la pestaña <strong>Grano</strong>, ajusta <strong>Cantidad</strong> (15–35 para textura sutil de 35mm), <strong>Tamaño</strong> (1.1–1.8) y <strong>Rugosidad</strong>."
+          ></li>
+          <li
+            data-en="Leave <strong>Apply Grain To → Photos Only</strong> selected to keep your passe-partout crisp."
+            data-es="Deja <strong>Aplicar Grano A → Solo Fotos</strong> para mantener limpios los márgenes del passe-partout."
+          ></li>
+          <li
+            data-en="In <strong>Export</strong>, pick <strong>sRGB JPEG</strong> (quality 90%, 8-bit sRGB ICC embedded) for direct Instagram upload, or <strong>Layered PSD</strong> to keep Smart Objects, masks, and the 50%-gray Soft Light grain layer editable."
+            data-es="En <strong>Exportar</strong>, elige <strong>JPEG sRGB</strong> (calidad 90%, sRGB 8 bits con perfil ICC) para subir directo a Instagram, o <strong>PSD en Capas</strong> para conservar Objetos Inteligentes, máscaras y la capa de grano editable."
+          ></li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <span data-en="IG Frame Studio — MIT License" data-es="IG Frame Studio — Licencia MIT">IG Frame Studio — MIT License</span>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Help &amp; Reference — IG Frame Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./i18n.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./index.html" data-preserve-lang="./index.html">
+          <span>IG Frame Studio</span>
+        </a>
+        <nav class="nav-links">
+          <a href="./index.html" data-preserve-lang="./index.html" data-en="Overview" data-es="Inicio">Overview</a>
+          <a href="./how-to.html" data-preserve-lang="./how-to.html" data-en="How-To Guides" data-es="Guías Paso a Paso">How-To Guides</a>
+          <a class="active" href="./help.html" data-preserve-lang="./help.html" data-en="Help & Reference" data-es="Ayuda y Referencia">Help &amp; Reference</a>
+          <a href="https://github.com/PAumedes/ps-ig-studio" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang-btn="en">EN</button>
+            <button type="button" data-lang-btn="es">ES</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <h1 data-en="Help &amp; Reference" data-es="Ayuda y Referencia Completa">Help &amp; Reference</h1>
+      <p
+        style="color: var(--muted); margin-bottom: 24px;"
+        data-en="Complete reference for Instagram dimensions, canvas controls, film grain parameters, Photoshop layer output, and troubleshooting."
+        data-es="Referencia completa de dimensiones de Instagram, controles del lienzo, parámetros de grano de película, capas de Photoshop y solución de problemas."
+      ></p>
+
+      <section class="guide-section">
+        <h2 data-en="Instagram Aspect Ratios &amp; Pixel Sizes" data-es="Relaciones de Aspecto y Dimensiones para Instagram">Instagram Aspect Ratios &amp; Pixel Sizes</h2>
+        <table>
+          <thead>
+            <tr>
+              <th data-en="Preset" data-es="Preset">Preset</th>
+              <th data-en="1× Resolution" data-es="Resolución 1×">1× Resolution</th>
+              <th data-en="2× Resolution" data-es="Resolución 2×">2× Resolution</th>
+              <th data-en="Best Used For" data-es="Uso Recomendado">Best Used For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>4:5</code></td>
+              <td>1080 × 1350 px</td>
+              <td>2160 × 2700 px</td>
+              <td data-en="Universal Instagram feed portrait (app &amp; schedulers)" data-es="Retrato universal de feed en Instagram (app y programadores)"></td>
+            </tr>
+            <tr>
+              <td><code>3:4</code></td>
+              <td>1080 × 1440 px</td>
+              <td>2160 × 2880 px</td>
+              <td data-en="Tallest native Instagram app feed post" data-es="Publicación vertical más alta admitida por la app de Instagram"></td>
+            </tr>
+            <tr>
+              <td><code>1:1</code></td>
+              <td>1080 × 1080 px</td>
+              <td>2160 × 2160 px</td>
+              <td data-en="Classic square feed post" data-es="Publicación cuadrada clásica"></td>
+            </tr>
+            <tr>
+              <td><code>1.91:1</code></td>
+              <td>1080 × 566 px</td>
+              <td>2160 × 1132 px</td>
+              <td data-en="Wide landscape feed post" data-es="Publicación horizontal panorámica"></td>
+            </tr>
+            <tr>
+              <td><code>9:16</code></td>
+              <td>1080 × 1920 px</td>
+              <td>2160 × 3840 px</td>
+              <td data-en="Instagram Stories &amp; Reels covers" data-es="Historias de Instagram y portadas de Reels"></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="guide-section">
+        <h2 data-en="Canvas Interactions" data-es="Controles del Lienzo">Canvas Interactions</h2>
+        <ul>
+          <li data-en="<strong>Select Pane:</strong> Click any pane on the preview canvas or use the <code>Pane 1 / 2 / 3</code> toolbar buttons." data-es="<strong>Seleccionar Panel:</strong> Haz clic en cualquier panel del lienzo o usa los botones <code>Panel 1 / 2 / 3</code>."></li>
+          <li data-en="<strong>Pan Crop:</strong> Click and drag inside a pane to reposition the photograph." data-es="<strong>Mover Encuadre:</strong> Haz clic y arrastra dentro del panel para reposicionar la foto."></li>
+          <li data-en="<strong>Zoom:</strong> Scroll the mouse wheel over a pane or drag the <code>Zoom</code> slider (<code>1.0×</code> to <code>4.0×</code>)." data-es="<strong>Zoom:</strong> Usa la rueda del mouse sobre un panel o arrastra el deslizador de <code>Zoom</code> (<code>1.0×</code> a <code>4.0×</code>)."></li>
+          <li data-en="<strong>Fill vs. Fit:</strong> <code>Fill</code> crops cleanly to cover the pane with zero gaps; <code>Fit</code> shows the full uncropped image inside the pane." data-es="<strong>Cubrir vs. Ajustar:</strong> <code>Cubrir</code> recorta sin dejar espacios vacíos; <code>Ajustar</code> muestra la imagen completa dentro del panel."></li>
+          <li data-en="<strong>Swap:</strong> In Multi-Photo mode, swaps the active pane with the next pane." data-es="<strong>Intercambiar:</strong> En modo Varias Fotos, intercambia el panel activo con el siguiente."></li>
+        </ul>
+      </section>
+
+      <section class="guide-section">
+        <h2 data-en="Photoshop Layered PSD Structure" data-es="Estructura del PSD en Capas en Photoshop">Photoshop Layered PSD Structure</h2>
+        <p
+          style="color: var(--muted);"
+          data-en="When exporting in <strong>Layered PSD</strong> mode, IG Frame Studio creates a brand-new document (leaving all source documents untouched) with this exact non-destructive layer stack:"
+          data-es="Al exportar en modo <strong>PSD en Capas</strong>, IG Frame Studio crea un documento nuevo (sin alterar tus archivos originales) con esta pila de capas no destructiva:"
+        ></p>
+        <pre><code>Film Grain                 (50% Neutral Gray · Soft Light · clipped to Photos if Photos Only)
+└── Photos/                (Layer Group)
+    ├── Pane 3 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
+    ├── Pane 2 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
+    └── Pane 1 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
+Passe-Partout Background   (Solid Color Fill Layer)</code></pre>
+      </section>
+
+      <section class="guide-section">
+        <h2 data-en="Troubleshooting &amp; FAQ" data-es="Solución de Problemas y Preguntas Frecuentes">Troubleshooting &amp; FAQ</h2>
+        <ul>
+          <li
+            data-en="<strong>Plugin won't load in UDT?</strong> Verify Adobe Photoshop is version <code>24.4.0</code> or newer and make sure you selected <code>dist-uxp/manifest.json</code> (after running <code>npm run build:uxp</code>), not the root source folder."
+            data-es="<strong>¿El plugin no carga en UDT?</strong> Verifica que Adobe Photoshop sea versión <code>24.4.0</code> o superior y selecciona <code>dist-uxp/manifest.json</code> (tras ejecutar <code>npm run build:uxp</code>), no la carpeta raíz."
+          ></li>
+          <li
+            data-en="<strong>Colors look washed out on Instagram?</strong> Keep <strong>Convert to 8-bit sRGB &amp; embed ICC profile</strong> enabled in the Export tab — Instagram strips or misinterprets Adobe RGB / ProPhoto RGB."
+            data-es="<strong>¿Los colores se ven lavados en Instagram?</strong> Mantén activada la opción <strong>Convertir a sRGB de 8 bits e incrustar perfil ICC</strong> en Exportar: Instagram no maneja bien Adobe RGB o ProPhoto RGB."
+          ></li>
+          <li
+            data-en="<strong>Does it modify my original 16-bit PSD?</strong> Never. All resizing, masking, grain, and sRGB conversion happen in a separate working document."
+            data-es="<strong>¿Modifica mi PSD original de 16 bits?</strong> Nunca. Todo el escalado, enmascarado, grano y conversión a sRGB ocurren en un documento de trabajo independiente."
+          ></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <span data-en="IG Frame Studio — MIT License" data-es="IG Frame Studio — Licencia MIT">IG Frame Studio — MIT License</span>
+    </footer>
+  </body>
+</html>
