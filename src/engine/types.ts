@@ -74,7 +74,6 @@ export interface ExportConfig {
   mode: ExportMode;
   jpegQuality: number; // 60 - 100
   convertToSrgb: boolean;
-  flattenOriginalUntouched: boolean;
   fileNamePrefix: string;
 }
 
@@ -129,8 +128,12 @@ export interface PhotoAsset {
   height: number;
   /** Browser object URL or data URL for preview */
   previewUrl: string;
+  /** Whether previewUrl is a blob: URL owned by the app that must be revoked */
+  ownsObjectUrl?: boolean;
   /** Optional Photoshop document ID when running inside UXP */
   psDocumentId?: number;
-  /** Optional native file path / UXP entry token */
+  /** Optional native file path */
   nativePath?: string;
+  /** Optional UXP File entry retained for createSessionToken() */
+  uxpFileEntry?: unknown;
 }

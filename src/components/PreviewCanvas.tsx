@@ -5,7 +5,7 @@ import {
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import { renderLayoutToCanvas } from "../engine/canvasRenderer";
-import { clamp } from "../engine/layout";
+import { clamp, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
 import type { ComputedLayout, LayoutConfig, PaneState } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
 
@@ -88,7 +88,9 @@ export function PreviewCanvas({
       startPanX: pane.panX,
       startPanY: pane.panY,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (typeof e.currentTarget.setPointerCapture === "function") {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -117,7 +119,7 @@ export function PreviewCanvas({
     if (!pane) return;
     const delta = e.deltaY < 0 ? WHEEL_ZOOM_STEP : -WHEEL_ZOOM_STEP;
     onUpdatePane(idx, {
-      zoom: clamp(Number((pane.zoom + delta).toFixed(2)), 1, 4),
+      zoom: clamp(Number((pane.zoom + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM),
     });
   };
 
@@ -159,8 +161,8 @@ export function PreviewCanvas({
             </span>
             <input
               type="range"
-              min={1}
-              max={4}
+              min={MIN_ZOOM}
+              max={MAX_ZOOM}
               step={0.05}
               value={activePane.zoom}
               className="zoom-range"

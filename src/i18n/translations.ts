@@ -66,9 +66,13 @@ export const translations = {
     "export.convertSrgb": "Convert to 8-bit sRGB & embed ICC profile",
     "export.hint":
       "Original Photoshop documents stay untouched. Layered PSD mode outputs Smart Objects with non-destructive pane masks.",
-    "export.cta.uxpJpeg": "Export sRGB JPEG",
-    "export.cta.uxpPsd": "Create Layered PSD",
+    "export.browserHint":
+      "Browser preview downloads a full-resolution JPEG. Layered PSD and ICC sRGB profile conversion are available inside Photoshop.",
+    "export.cta.uxpJpeg": "Export JPEG",
+    "export.cta.uxpSrgbJpeg": "Export sRGB JPEG",
+    "export.cta.uxpPsd": "Create Layered Document",
     "export.cta.browser": "Download Full-Res JPEG ({width}×{height})",
+    "frame.invalidHex": "Enter a valid hex color (#RGB or #RRGGBB).",
     "status.exporting": "Exporting...",
     "status.loadedPhotos": "Loaded {count} photo(s).",
     "status.addedFiles": "Added {count} local file(s).",
@@ -76,6 +80,11 @@ export const translations = {
     "status.sampledColor": "Sampled {hex} from photo.",
     "status.needPreviewImage": "Load a preview image first to sample its tone.",
     "status.downloaded": "Downloaded {filename}",
+    "status.psExportedJpeg": "Exported JPEG ({width}×{height}).",
+    "status.psExportedSrgbJpeg": "Exported sRGB JPEG ({width}×{height}).",
+    "status.psCreatedPsd": "Created layered Photoshop document ({width}×{height}).",
+    "status.psCancelled": "Export cancelled.",
+    "status.imagesPending": "Wait for assigned photos to finish loading before exporting.",
     "status.exportFailed": "Export failed: {message}",
     "help.title": "IG Frame Studio — Help & Quick Guide",
     "help.close": "Close",
@@ -162,9 +171,13 @@ export const translations = {
     "export.convertSrgb": "Convertir a sRGB de 8 bits e incrustar perfil ICC",
     "export.hint":
       "Tus documentos originales de Photoshop no se modifican. El modo PSD en Capas genera Objetos Inteligentes con máscaras editables.",
-    "export.cta.uxpJpeg": "Exportar JPEG sRGB",
-    "export.cta.uxpPsd": "Crear PSD en Capas",
+    "export.browserHint":
+      "La vista web descarga un JPEG a máxima resolución. El documento PSD en capas y el perfil ICC sRGB están disponibles dentro de Photoshop.",
+    "export.cta.uxpJpeg": "Exportar JPEG",
+    "export.cta.uxpSrgbJpeg": "Exportar JPEG sRGB",
+    "export.cta.uxpPsd": "Crear Documento en Capas",
     "export.cta.browser": "Descargar JPEG Full-Res ({width}×{height})",
+    "frame.invalidHex": "Ingresa un color hex válido (#RGB o #RRGGBB).",
     "status.exporting": "Exportando...",
     "status.loadedPhotos": "Se cargaron {count} foto(s).",
     "status.addedFiles": "Se agregaron {count} archivo(s) locales.",
@@ -172,6 +185,11 @@ export const translations = {
     "status.sampledColor": "Color {hex} tomado de la foto.",
     "status.needPreviewImage": "Carga una imagen primero para muestrear su tono.",
     "status.downloaded": "Descargado {filename}",
+    "status.psExportedJpeg": "JPEG exportado ({width}×{height}).",
+    "status.psExportedSrgbJpeg": "JPEG sRGB exportado ({width}×{height}).",
+    "status.psCreatedPsd": "Documento en capas creado en Photoshop ({width}×{height}).",
+    "status.psCancelled": "Exportación cancelada.",
+    "status.imagesPending": "Espera a que terminen de cargar las fotos asignadas antes de exportar.",
     "status.exportFailed": "Error al exportar: {message}",
     "help.title": "IG Frame Studio — Ayuda y Guía Rápida",
     "help.close": "Cerrar",
@@ -205,7 +223,8 @@ export function createTranslator(locale: Locale) {
     let text: string = dict[key] ?? translations.en[key];
     if (params) {
       for (const [paramKey, val] of Object.entries(params)) {
-        text = text.replace(`{${paramKey}}`, String(val));
+        const replacement = String(val);
+        text = text.replace(`{${paramKey}}`, () => replacement);
       }
     }
     return text;

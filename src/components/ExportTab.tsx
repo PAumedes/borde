@@ -3,38 +3,48 @@ import type { TranslationKey } from "../i18n/translations";
 
 interface ExportTabProps {
   exportConfig: ExportConfig;
+  inUxp: boolean;
   onPatchExport: (patch: Partial<ExportConfig>) => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
 export function ExportTab({
   exportConfig,
+  inUxp,
   onPatchExport,
   t,
 }: ExportTabProps) {
+  const showJpegControls = !inUxp || exportConfig.mode === "jpeg";
+
   return (
     <div className="section">
-      <span className="section-title">{t("export.outputMode")}</span>
-      <div className="segmented">
-        <button
-          type="button"
-          className={exportConfig.mode === "jpeg" ? "active" : ""}
-          onClick={() => onPatchExport({ mode: "jpeg" })}
-        >
-          {t("export.srgbJpeg")}
-        </button>
-        <button
-          type="button"
-          className={exportConfig.mode === "psd" ? "active" : ""}
-          onClick={() => onPatchExport({ mode: "psd" })}
-        >
-          {t("export.layeredPsd")}
-        </button>
-      </div>
-
-      {exportConfig.mode === "jpeg" && (
+      {inUxp && (
         <>
-          <div className="slider-row">
+          <span className="section-title">{t("export.outputMode")}</span>
+          <div className="segmented">
+            <button
+              type="button"
+              className={exportConfig.mode === "jpeg" ? "active" : ""}
+              aria-pressed={exportConfig.mode === "jpeg"}
+              onClick={() => onPatchExport({ mode: "jpeg" })}
+            >
+              {t("export.srgbJpeg")}
+            </button>
+            <button
+              type="button"
+              className={exportConfig.mode === "psd" ? "active" : ""}
+              aria-pressed={exportConfig.mode === "psd"}
+              onClick={() => onPatchExport({ mode: "psd" })}
+            >
+              {t("export.layeredPsd")}
+            </button>
+          </div>
+        </>
+      )}
+
+      {showJpegControls && (
+        <>
+          <label className="slider-row">
             <div className="slider-meta">
               <span>{t("export.jpegQuality")}</span>
               <span className="slider-value">{exportConfig.jpegQuality}%</span>
@@ -49,10 +59,10 @@ export function ExportTab({
                 onPatchExport({ jpegQuality: Number(e.target.value) })
               }
             />
-          </div>
+          </label>
 
-          <div className="field">
-            <label>{t("export.filenamePrefix")}</label>
+          <label className="field">
+            <span>{t("export.filenamePrefix")}</span>
             <input
               type="text"
               className="text-input"
@@ -61,22 +71,26 @@ export function ExportTab({
                 onPatchExport({ fileNamePrefix: e.target.value })
               }
             />
-          </div>
-
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={exportConfig.convertToSrgb}
-              onChange={(e) =>
-                onPatchExport({ convertToSrgb: e.target.checked })
-              }
-            />
-            {t("export.convertSrgb")}
           </label>
+
+          {inUxp && (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={exportConfig.convertToSrgb}
+                onChange={(e) =>
+                  onPatchExport({ convertToSrgb: e.target.checked })
+                }
+              />
+              {t("export.convertSrgb")}
+            </label>
+          )}
         </>
       )}
 
-      <p className="hint-text">{t("export.hint")}</p>
+      <p className="hint-text">
+        {inUxp ? t("export.hint") : t("export.browserHint")}
+      </p>
     </div>
   );
 }

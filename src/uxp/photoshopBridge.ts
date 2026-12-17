@@ -1,8 +1,11 @@
 import { computeImagePlacement, computeLayout } from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
 import {
+  assertBatchPlayResults,
   buildCloseWithoutSavingDescriptor,
   buildConvertToSrgbDescriptor,
+  buildDuplicateMergedDocDescriptor,
+  buildGetActiveLayerBoundsDescriptor,
   buildGrainDescriptors,
   buildJpegSaveDescriptor,
   buildKeylineEffectDescriptor,
@@ -10,12 +13,13 @@ import {
   buildLayerTransformDescriptors,
   buildNewDocumentDescriptor,
   buildRevealSelectionMaskDescriptor,
+  buildSelectLayerByNameDescriptor,
   buildSelectRectDescriptor,
   buildSolidColorLayerDescriptor,
   type ActionDescriptor,
 } from "./descriptors";
 
-interface UxpPsModule {
+export interface UxpPsModule {
   app: {
     activeDocument: PsDocument | null;
     documents: PsDocument[];
@@ -34,14 +38,14 @@ interface UxpPsModule {
   };
 }
 
-interface PsDocument {
+export interface PsDocument {
   id: number;
   title: string;
   width: number;
   height: number;
 }
 
-interface UxpModule {
+export interface UxpModule {
   storage: {
     localFileSystem: {
       getFileForOpening: (options: {
@@ -55,13 +59,28 @@ interface UxpModule {
       createSessionToken: (entry: UxpFileEntry) => string;
     };
   };
+  shell?: {
+    openExternal?: (url: string) => Promise<void>;
+  };
 }
 
-interface UxpFileEntry {
+export interface UxpFileEntry {
   name: string;
   nativePath: string;
   isFile: boolean;
 }
+
+export type PhotoshopBuildOutcome =
+  | {
+      outcome: "cancelled";
+      width: number;
+      height: number;
+    }
+  | {
+      outcome: "exported-jpeg" | "exported-srgb-jpeg" | "created-psd";
+      width: number;
+      height: number;
+    };
 
 function getUxpRequire(): ((id: string) => unknown) | null {
   const g = globalThis as unknown as { require?: (id: string) => unknown };
@@ -91,6 +110,21 @@ function getUxp(): UxpModule {
   return req("uxp") as UxpModule;
 }
 
+export async function openExternalUrl(url: string): Promise<void> {
+  if (isUxpEnvironment()) {
+    try {
+      const uxp = getUxp();
+      if (uxp.shell?.openExternal) {
+        await uxp.shell.openExternal(url);
+        return;
+      }
+    } catch {
+      // Fall back to window.open below
+    }
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 export function listOpenPhotoshopDocuments(): PhotoAsset[] {
   if (!isUxpEnvironment()) return [];
   return getPhotoshop().app.documents.map((doc) => ({
@@ -114,52 +148,129 @@ export async function pickUxpLocalPhotos(): Promise<PhotoAsset[]> {
   return entries.map((entry, idx) => ({
     id: `uxp-file-${Date.now()}-${idx}`,
     name: entry.name,
-    width: 2000,
-    height: 2000,
+    width: 0,
+    height: 0,
     previewUrl: "",
     nativePath: entry.nativePath,
+    uxpFileEntry: entry,
   }));
 }
 
+type BatchPlayRunner = (
+  descriptors: ActionDescriptor[],
+  stepName: string
+) => Promise<Record<string, unknown>[]>;
+
+function extractUnitNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (
+    value &&
+    typeof value === "object" &&
+    typeof (value as { _value?: unknown })._value === "number"
+  ) {
+    return (value as { _value: number })._value;
+  }
+  return null;
+}
+
+function parseBoundsResult(
+  result: Record<string, unknown> | undefined
+): { width: number; height: number; centerX: number; centerY: number } | null {
+  const bounds = result?.boundsNoEffects as Record<string, unknown> | undefined;
+  if (!bounds || typeof bounds !== "object") return null;
+  const left = extractUnitNumber(bounds.left);
+  const top = extractUnitNumber(bounds.top);
+  const right = extractUnitNumber(bounds.right);
+  const bottom = extractUnitNumber(bounds.bottom);
+  if (left == null || top == null || right == null || bottom == null) {
+    return null;
+  }
+  const width = Math.max(1, right - left);
+  const height = Math.max(1, bottom - top);
+  return {
+    width,
+    height,
+    centerX: left + width / 2,
+    centerY: top + height / 2,
+  };
+}
+
 async function placeAssetIntoWorkingDoc(
-  bp: (descriptors: ActionDescriptor[]) => Promise<unknown>,
+  ps: UxpPsModule,
+  uxp: UxpModule,
+  bp: BatchPlayRunner,
   asset: PhotoAsset,
   workingDocId: number
-) {
+): Promise<void> {
   if (asset.psDocumentId != null) {
-    await bp([
-      { _obj: "select", _target: [{ _ref: "document", _id: asset.psDocumentId }] },
-      {
-        _obj: "set",
-        _target: [{ _ref: "channel", _property: "selection" }],
-        to: { _enum: "ordinal", _value: "allEnum" },
-      },
-      { _obj: "copyMerged" },
-      {
-        _obj: "set",
-        _target: [{ _ref: "channel", _property: "selection" }],
-        to: { _enum: "ordinal", _value: "none" },
-      },
-      { _obj: "select", _target: [{ _ref: "document", _id: workingDocId }] },
-      { _obj: "paste" },
-      { _obj: "newPlacedLayer" },
-    ]);
-  } else if (asset.nativePath) {
-    await bp([
-      {
-        _obj: "placeEvent",
-        null: { _path: asset.nativePath, _kind: "local" },
-        freeTransformCenterState: {
-          _enum: "quadCenterState",
-          _value: "QCSAverage",
+    // Duplicate source document merged so the user's original document & selection are NEVER modified
+    const preDupIds = new Set(ps.app.documents.map((d) => d.id));
+    await bp(
+      [buildDuplicateMergedDocDescriptor(asset.psDocumentId)],
+      "Duplicate source document"
+    );
+    const dupDoc = ps.app.activeDocument;
+    if (!dupDoc || preDupIds.has(dupDoc.id)) {
+      throw new Error(
+        `Failed to duplicate source document "${asset.name}" safely.`
+      );
+    }
+
+    try {
+      await bp(
+        [
+          {
+            _obj: "set",
+            _target: [{ _ref: "channel", _property: "selection" }],
+            to: { _enum: "ordinal", _value: "allEnum" },
+          },
+          { _obj: "copyMerged" },
+        ],
+        "Copy merged pixels from duplicate"
+      );
+    } finally {
+      await bp(
+        [buildCloseWithoutSavingDescriptor(dupDoc.id)],
+        "Close temporary duplicate document"
+      );
+    }
+
+    await bp(
+      [
+        { _obj: "select", _target: [{ _ref: "document", _id: workingDocId }] },
+        { _obj: "paste" },
+        { _obj: "newPlacedLayer" },
+      ],
+      "Paste Smart Object into working document"
+    );
+  } else if (asset.uxpFileEntry || asset.nativePath) {
+    const filePath = asset.uxpFileEntry
+      ? uxp.storage.localFileSystem.createSessionToken(
+          asset.uxpFileEntry as UxpFileEntry
+        )
+      : asset.nativePath!;
+
+    await bp(
+      [
+        { _obj: "select", _target: [{ _ref: "document", _id: workingDocId }] },
+        {
+          _obj: "placeEvent",
+          null: { _path: filePath, _kind: "local" },
+          freeTransformCenterState: {
+            _enum: "quadCenterState",
+            _value: "QCSAverage",
+          },
         },
-      },
-    ]);
+      ],
+      `Place local file "${asset.name}"`
+    );
   }
 }
 
 async function buildPaneLayer(
-  bp: (descriptors: ActionDescriptor[]) => Promise<unknown>,
+  ps: UxpPsModule,
+  uxp: UxpModule,
+  bp: BatchPlayRunner,
   paneIndex: number,
   paneRect: Rect,
   asset: PhotoAsset,
@@ -168,47 +279,67 @@ async function buildPaneLayer(
   canvasHeight: number,
   keylinePx: number,
   workingDocId: number
-) {
+): Promise<void> {
   const paneState = config.panes[paneIndex] ?? config.panes[0];
-  await placeAssetIntoWorkingDoc(bp, asset, workingDocId);
+  await bp(
+    [buildSelectLayerByNameDescriptor("Photos")],
+    "Select Photos group"
+  );
+  await placeAssetIntoWorkingDoc(ps, uxp, bp, asset, workingDocId);
+
+  const boundsResults = await bp(
+    [buildGetActiveLayerBoundsDescriptor()],
+    "Read placed layer bounds"
+  );
+  const measured = parseBoundsResult(boundsResults[0]);
+
+  const layerW = measured?.width ?? (asset.width > 0 ? asset.width : canvasWidth);
+  const layerH =
+    measured?.height ?? (asset.height > 0 ? asset.height : canvasHeight);
+  const currentCenterX = measured?.centerX ?? canvasWidth / 2;
+  const currentCenterY = measured?.centerY ?? canvasHeight / 2;
 
   const placement = computeImagePlacement(
     paneRect,
-    asset.width,
-    asset.height,
+    layerW,
+    layerH,
     paneState.fitMode,
     paneState.zoom,
     paneState.panX,
     paneState.panY
   );
 
-  const offsetX =
-    placement.drawRect.x + placement.drawRect.width / 2 - canvasWidth / 2;
-  const offsetY =
-    placement.drawRect.y + placement.drawRect.height / 2 - canvasHeight / 2;
+  const targetCenterX = placement.drawRect.x + placement.drawRect.width / 2;
+  const targetCenterY = placement.drawRect.y + placement.drawRect.height / 2;
+  const offsetX = targetCenterX - currentCenterX;
+  const offsetY = targetCenterY - currentCenterY;
 
-  await bp([
-    ...buildLayerTransformDescriptors(
-      `Pane ${paneIndex + 1} · ${asset.name}`,
-      offsetX,
-      offsetY,
-      placement.scale * 100
-    ),
-    buildSelectRectDescriptor(paneRect),
-    buildRevealSelectionMaskDescriptor(),
-  ]);
+  await bp(
+    [
+      ...buildLayerTransformDescriptors(
+        `Pane ${paneIndex + 1} · ${asset.name}`,
+        offsetX,
+        offsetY,
+        placement.scale * 100
+      ),
+      buildSelectRectDescriptor(paneRect),
+      buildRevealSelectionMaskDescriptor(),
+    ],
+    `Transform and mask Pane ${paneIndex + 1}`
+  );
 
   if (keylinePx > 0) {
-    await bp([
-      buildKeylineEffectDescriptor(keylinePx, config.passePartout.keylineColor),
-    ]);
+    await bp(
+      [buildKeylineEffectDescriptor(keylinePx, config.passePartout.keylineColor)],
+      `Apply keyline to Pane ${paneIndex + 1}`
+    );
   }
 }
 
 export async function runPhotoshopBuild(
   config: LayoutConfig,
   photos: PhotoAsset[]
-): Promise<{ status: string }> {
+): Promise<PhotoshopBuildOutcome> {
   const ps = getPhotoshop();
   const uxp = getUxp();
   const layout = computeLayout(config);
@@ -221,81 +352,139 @@ export async function runPhotoshopBuild(
     saveEntry = await uxp.storage.localFileSystem.getFileForSaving(suggested, {
       types: ["jpg"],
     });
-    if (!saveEntry) return { status: "Export cancelled." };
+    if (!saveEntry) {
+      return {
+        outcome: "cancelled",
+        width: layout.canvasWidth,
+        height: layout.canvasHeight,
+      };
+    }
   }
 
   await ps.core.executeAsModal(
     async () => {
-      const bp = (descriptors: ActionDescriptor[]) =>
-        ps.action.batchPlay(descriptors, { synchronousExecution: true });
+      const bp: BatchPlayRunner = async (descriptors, stepName) => {
+        const res = await ps.action.batchPlay(descriptors, {
+          synchronousExecution: true,
+        });
+        return assertBatchPlayResults(res, stepName);
+      };
 
-      await bp([
-        buildNewDocumentDescriptor(
-          layout.canvasWidth,
-          layout.canvasHeight,
-          config.exportConfig.convertToSrgb
-        ),
-      ]);
+      const existingDocIds = new Set(ps.app.documents.map((d) => d.id));
+
+      await bp(
+        [
+          buildNewDocumentDescriptor(
+            layout.canvasWidth,
+            layout.canvasHeight,
+            config.exportConfig.convertToSrgb
+          ),
+        ],
+        "Create working document"
+      );
 
       const workingDoc = ps.app.activeDocument;
-      if (!workingDoc) throw new Error("Failed to create working document.");
-
-      await bp([
-        buildSolidColorLayerDescriptor(
-          "Passe-Partout Background",
-          config.backgroundColor
-        ),
-        buildLayerGroupDescriptor("Photos"),
-      ]);
-
-      for (let i = 0; i < layout.panes.length; i++) {
-        const sourceId =
-          config.sourceMode === "single"
-            ? config.panes[0]?.photoId
-            : config.panes[i]?.photoId;
-        const asset = sourceId ? photoMap.get(sourceId) : undefined;
-        if (!asset) continue;
-
-        await buildPaneLayer(
-          bp,
-          i,
-          layout.panes[i],
-          asset,
-          config,
-          layout.canvasWidth,
-          layout.canvasHeight,
-          layout.keylinePx,
-          workingDoc.id
+      if (!workingDoc || existingDocIds.has(workingDoc.id)) {
+        throw new Error(
+          "Failed to create a new working document; original documents were not modified."
         );
       }
 
-      const grainSteps = buildGrainDescriptors(config.grain);
-      if (grainSteps.length > 0) {
-        await bp(grainSteps);
-      }
+      const workingDocId = workingDoc.id;
+      let closedWorkingDoc = false;
 
-      if (config.exportConfig.mode === "jpeg" && saveEntry) {
-        if (config.exportConfig.convertToSrgb) {
-          await bp([buildConvertToSrgbDescriptor()]);
+      try {
+        await bp(
+          [
+            buildSolidColorLayerDescriptor(
+              "Passe-Partout Background",
+              config.backgroundColor
+            ),
+            buildLayerGroupDescriptor("Photos"),
+          ],
+          "Create background and Photos group"
+        );
+
+        for (let i = 0; i < layout.panes.length; i++) {
+          const sourceId =
+            config.sourceMode === "single"
+              ? config.panes[0]?.photoId
+              : config.panes[i]?.photoId;
+          const asset = sourceId ? photoMap.get(sourceId) : undefined;
+          if (!asset) continue;
+
+          await buildPaneLayer(
+            ps,
+            uxp,
+            bp,
+            i,
+            layout.panes[i],
+            asset,
+            config,
+            layout.canvasWidth,
+            layout.canvasHeight,
+            layout.keylinePx,
+            workingDocId
+          );
         }
-        const token = uxp.storage.localFileSystem.createSessionToken(saveEntry);
-        await bp([
-          buildJpegSaveDescriptor(
-            token,
-            config.exportConfig.jpegQuality,
-            config.exportConfig.convertToSrgb
-          ),
-          buildCloseWithoutSavingDescriptor(),
-        ]);
+
+        const grainSteps = buildGrainDescriptors(config.grain, "Photos");
+        if (grainSteps.length > 0) {
+          await bp(grainSteps, "Apply non-destructive film grain");
+        }
+
+        if (config.exportConfig.mode === "jpeg" && saveEntry) {
+          if (config.exportConfig.convertToSrgb) {
+            await bp(
+              [buildConvertToSrgbDescriptor(workingDocId)],
+              "Convert working document to sRGB"
+            );
+          }
+          const token =
+            uxp.storage.localFileSystem.createSessionToken(saveEntry);
+          await bp(
+            [
+              buildJpegSaveDescriptor(
+                token,
+                config.exportConfig.jpegQuality,
+                config.exportConfig.convertToSrgb
+              ),
+              buildCloseWithoutSavingDescriptor(workingDocId),
+            ],
+            "Save JPEG and close working document"
+          );
+          closedWorkingDoc = true;
+        }
+      } catch (err) {
+        if (!closedWorkingDoc && config.exportConfig.mode === "jpeg") {
+          try {
+            await ps.action.batchPlay(
+              [buildCloseWithoutSavingDescriptor(workingDocId)],
+              { synchronousExecution: true }
+            );
+          } catch {
+            // Best-effort cleanup of the verified working doc only
+          }
+        }
+        throw err;
       }
     },
     { commandName: "IG Frame Studio Export" }
   );
 
+  if (config.exportConfig.mode === "jpeg") {
+    return {
+      outcome: config.exportConfig.convertToSrgb
+        ? "exported-srgb-jpeg"
+        : "exported-jpeg",
+      width: layout.canvasWidth,
+      height: layout.canvasHeight,
+    };
+  }
+
   return {
-    status:
-      config.exportConfig.mode === "jpeg"
-        ? `Exported sRGB JPEG (${layout.canvasWidth}×${layout.canvasHeight})`
-        : `Created layered PSD (${layout.canvasWidth}×${layout.canvasHeight})`,
+    outcome: "created-psd",
+    width: layout.canvasWidth,
+    height: layout.canvasHeight,
   };
 }

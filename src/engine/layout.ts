@@ -11,7 +11,14 @@ import type {
   TemplateId,
 } from "./types";
 
-export const ASPECT_RATIO_PRESETS: AspectRatioPreset[] = [
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 4;
+export const MIN_CUSTOM_DIM = 200;
+export const MAX_CUSTOM_DIM = 6000;
+
+export const ASPECT_RATIO_PRESETS: readonly AspectRatioPreset[] = Object.freeze(
+  (
+    [
   {
     id: "4:5",
     label: "IG Post (4:5)",
@@ -60,9 +67,13 @@ export const ASPECT_RATIO_PRESETS: AspectRatioPreset[] = [
     width: 1080,
     height: 1350,
   },
-];
+    ] satisfies AspectRatioPreset[]
+  ).map((preset) => Object.freeze(preset))
+);
 
-export const TEMPLATES: TemplateDefinition[] = [
+export const TEMPLATES: readonly TemplateDefinition[] = Object.freeze(
+  (
+    [
   {
     id: "single",
     label: "Single",
@@ -127,15 +138,22 @@ export const TEMPLATES: TemplateDefinition[] = [
     supportsSplitRatio: true,
     defaultSplitRatio: 0.58,
   },
-];
+    ] satisfies TemplateDefinition[]
+  ).map((tpl) => Object.freeze(tpl))
+);
 
-export const BACKGROUND_SWATCHES = [
-  { label: "Pure White", hex: "#FFFFFF" },
-  { label: "Gallery Warm", hex: "#F5F3EE" },
-  { label: "Soft Gray", hex: "#E5E5E5" },
-  { label: "Charcoal", hex: "#1A1A1A" },
-  { label: "Pure Black", hex: "#000000" },
-];
+export const BACKGROUND_SWATCHES: readonly {
+  readonly label: string;
+  readonly hex: string;
+}[] = Object.freeze(
+  [
+    { label: "Pure White", hex: "#FFFFFF" },
+    { label: "Gallery Warm", hex: "#F5F3EE" },
+    { label: "Soft Gray", hex: "#E5E5E5" },
+    { label: "Charcoal", hex: "#1A1A1A" },
+    { label: "Pure Black", hex: "#000000" },
+  ].map((swatch) => Object.freeze(swatch))
+);
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -190,7 +208,6 @@ export function createDefaultConfig(): LayoutConfig {
       mode: "jpeg",
       jpegQuality: 90,
       convertToSrgb: true,
-      flattenOriginalUntouched: true,
       fileNamePrefix: "ig-export",
     },
   };
@@ -201,9 +218,19 @@ export function resolveCanvasDimensions(config: LayoutConfig): {
   height: number;
 } {
   if (config.aspectRatio === "custom") {
+    const baseW = clamp(
+      Math.round(config.customWidth),
+      MIN_CUSTOM_DIM,
+      MAX_CUSTOM_DIM
+    );
+    const baseH = clamp(
+      Math.round(config.customHeight),
+      MIN_CUSTOM_DIM,
+      MAX_CUSTOM_DIM
+    );
     return {
-      width: Math.max(100, Math.round(config.customWidth) * config.scale),
-      height: Math.max(100, Math.round(config.customHeight) * config.scale),
+      width: baseW * config.scale,
+      height: baseH * config.scale,
     };
   }
   const preset = getAspectPreset(config.aspectRatio);
@@ -268,120 +295,118 @@ export function computeLayout(config: LayoutConfig): ComputedLayout {
   };
 }
 
+function capAxisGutter(
+  totalSpan: number,
+  requestedGutter: number,
+  segments: number
+): number {
+  const gaps = Math.max(1, segments - 1);
+  const maxGutter = Math.max(0, Math.floor((totalSpan - segments) / gaps));
+  return clamp(requestedGutter, 0, maxGutter);
+}
+
+function splitTwoHorizontal(
+  bounds: Rect,
+  gutter: number,
+  ratio: number
+): [Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const effGutter = capAxisGutter(width, gutter, 2);
+  const availW = Math.max(2, width - effGutter);
+  const leftW = clamp(Math.round(availW * ratio), 1, availW - 1);
+  const rightW = availW - leftW;
+  return [
+    { x, y, width: leftW, height },
+    { x: x + leftW + effGutter, y, width: rightW, height },
+  ];
+}
+
+function splitTwoVertical(
+  bounds: Rect,
+  gutter: number,
+  ratio: number
+): [Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const effGutter = capAxisGutter(height, gutter, 2);
+  const availH = Math.max(2, height - effGutter);
+  const topH = clamp(Math.round(availH * ratio), 1, availH - 1);
+  const bottomH = availH - topH;
+  return [
+    { x, y, width, height: topH },
+    { x, y: y + topH + effGutter, width, height: bottomH },
+  ];
+}
+
+function splitThreeHorizontal(bounds: Rect, gutter: number): [Rect, Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const effGutter = capAxisGutter(width, gutter, 3);
+  const availW = Math.max(3, width - effGutter * 2);
+  const col1 = Math.floor(availW / 3);
+  const col2 = Math.floor(availW / 3);
+  const col3 = availW - col1 - col2;
+  return [
+    { x, y, width: col1, height },
+    { x: x + col1 + effGutter, y, width: col2, height },
+    { x: x + col1 + col2 + effGutter * 2, y, width: col3, height },
+  ];
+}
+
+function splitThreeVertical(bounds: Rect, gutter: number): [Rect, Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const effGutter = capAxisGutter(height, gutter, 3);
+  const availH = Math.max(3, height - effGutter * 2);
+  const row1 = Math.floor(availH / 3);
+  const row2 = Math.floor(availH / 3);
+  const row3 = availH - row1 - row2;
+  return [
+    { x, y, width, height: row1 },
+    { x, y: y + row1 + effGutter, width, height: row2 },
+    { x, y: y + row1 + row2 + effGutter * 2, width, height: row3 },
+  ];
+}
+
 function computeTemplatePanes(
   template: TemplateId,
   bounds: Rect,
   gutter: number,
   ratio: number
 ): Rect[] {
-  const { x, y, width, height } = bounds;
-
   switch (template) {
     case "single":
-      return [{ x, y, width, height }];
+      return [{ ...bounds }];
 
-    case "diptych-col": {
-      const availW = Math.max(2, width - gutter);
-      const leftW = Math.round(availW * ratio);
-      const rightW = availW - leftW;
-      return [
-        { x, y, width: leftW, height },
-        { x: x + leftW + gutter, y, width: rightW, height },
-      ];
-    }
+    case "diptych-col":
+      return splitTwoHorizontal(bounds, gutter, ratio);
 
-    case "diptych-row": {
-      const availH = Math.max(2, height - gutter);
-      const topH = Math.round(availH * ratio);
-      const bottomH = availH - topH;
-      return [
-        { x, y, width, height: topH },
-        { x, y: y + topH + gutter, width, height: bottomH },
-      ];
-    }
+    case "diptych-row":
+      return splitTwoVertical(bounds, gutter, ratio);
 
-    case "diptych-detail": {
+    case "diptych-detail":
       // Portrait canvas -> stacked full + detail; landscape/square -> side-by-side
-      if (height >= width) {
-        const availH = Math.max(2, height - gutter);
-        const topH = Math.round(availH * ratio);
-        const bottomH = availH - topH;
-        return [
-          { x, y, width, height: topH },
-          { x, y: y + topH + gutter, width, height: bottomH },
-        ];
-      }
-      const availW = Math.max(2, width - gutter);
-      const leftW = Math.round(availW * ratio);
-      const rightW = availW - leftW;
-      return [
-        { x, y, width: leftW, height },
-        { x: x + leftW + gutter, y, width: rightW, height },
-      ];
-    }
+      return bounds.height >= bounds.width
+        ? splitTwoVertical(bounds, gutter, ratio)
+        : splitTwoHorizontal(bounds, gutter, ratio);
 
-    case "triptych-col": {
-      const availW = Math.max(3, width - gutter * 2);
-      const col1 = Math.floor(availW / 3);
-      const col2 = Math.floor(availW / 3);
-      const col3 = availW - col1 - col2;
-      return [
-        { x, y, width: col1, height },
-        { x: x + col1 + gutter, y, width: col2, height },
-        { x: x + col1 + col2 + gutter * 2, y, width: col3, height },
-      ];
-    }
+    case "triptych-col":
+      return splitThreeHorizontal(bounds, gutter);
 
-    case "triptych-row": {
-      const availH = Math.max(3, height - gutter * 2);
-      const row1 = Math.floor(availH / 3);
-      const row2 = Math.floor(availH / 3);
-      const row3 = availH - row1 - row2;
-      return [
-        { x, y, width, height: row1 },
-        { x, y: y + row1 + gutter, width, height: row2 },
-        { x, y: y + row1 + row2 + gutter * 2, width, height: row3 },
-      ];
-    }
+    case "triptych-row":
+      return splitThreeVertical(bounds, gutter);
 
     case "triptych-feature-left": {
-      const availW = Math.max(2, width - gutter);
-      const leftW = Math.round(availW * ratio);
-      const rightW = availW - leftW;
-      const availH = Math.max(2, height - gutter);
-      const rightTopH = Math.floor(availH / 2);
-      const rightBottomH = availH - rightTopH;
-      const rightX = x + leftW + gutter;
-      return [
-        { x, y, width: leftW, height },
-        { x: rightX, y, width: rightW, height: rightTopH },
-        {
-          x: rightX,
-          y: y + rightTopH + gutter,
-          width: rightW,
-          height: rightBottomH,
-        },
-      ];
+      const [leftPane, rightCol] = splitTwoHorizontal(bounds, gutter, ratio);
+      const [rightTop, rightBottom] = splitTwoVertical(rightCol, gutter, 0.5);
+      return [leftPane, rightTop, rightBottom];
     }
 
     case "triptych-feature-top": {
-      const availH = Math.max(2, height - gutter);
-      const topH = Math.round(availH * ratio);
-      const bottomH = availH - topH;
-      const availW = Math.max(2, width - gutter);
-      const bottomLeftW = Math.floor(availW / 2);
-      const bottomRightW = availW - bottomLeftW;
-      const bottomY = y + topH + gutter;
-      return [
-        { x, y, width, height: topH },
-        { x, y: bottomY, width: bottomLeftW, height: bottomH },
-        {
-          x: x + bottomLeftW + gutter,
-          y: bottomY,
-          width: bottomRightW,
-          height: bottomH,
-        },
-      ];
+      const [topPane, bottomRow] = splitTwoVertical(bounds, gutter, ratio);
+      const [bottomLeft, bottomRight] = splitTwoHorizontal(
+        bottomRow,
+        gutter,
+        0.5
+      );
+      return [topPane, bottomLeft, bottomRight];
     }
   }
 }
@@ -401,7 +426,7 @@ export function computeImagePlacement(
 ): ImagePlacement {
   const safeImgW = Math.max(1, imageWidth);
   const safeImgH = Math.max(1, imageHeight);
-  const safeZoom = clamp(zoom, 1, 5);
+  const safeZoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
 
   const scaleX = pane.width / safeImgW;
   const scaleY = pane.height / safeImgH;

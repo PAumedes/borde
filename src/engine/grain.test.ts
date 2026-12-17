@@ -1,24 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { computeCanvasGrainParams, computePhotoshopGrainParams } from "./grain";
+import {
+  CANVAS_MAX_NOISE_TILE_DIM,
+  computeCanvasGrainParams,
+  computePhotoshopGrainParams,
+} from "./grain";
 
 describe("grain parameter calculations", () => {
   it("disables grain when amount is 0 or negative", () => {
-    const ps = computePhotoshopGrainParams({
-      amount: 0,
-      size: 1.5,
-      roughness: 50,
-      monochrome: true,
-      target: "photos",
-    });
-    expect(ps.enabled).toBe(false);
+    for (const amount of [0, -15]) {
+      const ps = computePhotoshopGrainParams({
+        amount,
+        size: 1.5,
+        roughness: 50,
+        monochrome: true,
+        target: "photos",
+      });
+      expect(ps.enabled).toBe(false);
 
-    const canvas = computeCanvasGrainParams(
-      { amount: 0, size: 1.5, roughness: 50, monochrome: true, target: "photos" },
-      1080,
-      1350,
-      1
-    );
-    expect(canvas.enabled).toBe(false);
+      const canvas = computeCanvasGrainParams(
+        { amount, size: 1.5, roughness: 50, monochrome: true, target: "photos" },
+        1080,
+        1350,
+        1
+      );
+      expect(canvas.enabled).toBe(false);
+    }
   });
 
   it("scales Photoshop noise, opacity, and blur radius predictably", () => {
@@ -63,5 +69,17 @@ describe("grain parameter calculations", () => {
     expect(largeGrain.noiseWidth).toBeLessThan(smallGrain.noiseWidth);
     expect(largeGrain.noiseHeight).toBeLessThan(smallGrain.noiseHeight);
     expect(largeGrain.noiseWidth).toBeGreaterThanOrEqual(16);
+  });
+
+  it("caps noise tile dimensions on huge exports to prevent browser OOM", () => {
+    const huge = computeCanvasGrainParams(
+      { amount: 60, size: 0.5, roughness: 75, monochrome: false, target: "canvas" },
+      12000,
+      12000,
+      1
+    );
+    expect(huge.enabled).toBe(true);
+    expect(huge.noiseWidth).toBeLessThanOrEqual(CANVAS_MAX_NOISE_TILE_DIM);
+    expect(huge.noiseHeight).toBeLessThanOrEqual(CANVAS_MAX_NOISE_TILE_DIM);
   });
 });

@@ -1,3 +1,4 @@
+import { normalizeHexColor } from "./color";
 import { computeCanvasGrainParams } from "./grain";
 import { computeImagePlacement, computeLayout } from "./layout";
 import type { GrainConfig, LayoutConfig, Rect } from "./types";
@@ -5,6 +6,8 @@ import type { GrainConfig, LayoutConfig, Rect } from "./types";
 export interface RenderOptions {
   selectedPaneIndex?: number | null;
   showSelectionOutline?: boolean;
+  /** Omit numbered placeholders (used for exports) */
+  hidePlaceholders?: boolean;
   /** Maximum longest side in px for fast preview rendering; omit for full export resolution */
   maxDimension?: number;
 }
@@ -13,6 +16,7 @@ const GRAIN_SEED = 1337;
 const SELECTION_OUTLINE_COLOR = "#2680eb";
 const PLACEHOLDER_BG = "#2b2b2b";
 const PLACEHOLDER_TEXT = "#7a7a7a";
+const MAX_BROWSER_EXPORT_PIXELS = 64_000_000;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -29,6 +33,15 @@ function clampByte(v: number): number {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
+function intersectRects(a: Rect, b: Rect): Rect | null {
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.width, b.x + b.width);
+  const y2 = Math.min(a.y + a.height, b.y + b.height);
+  if (x2 <= x1 || y2 <= y1) return null;
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}
+
 function drawFilmGrain(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -37,6 +50,8 @@ function drawFilmGrain(
   clipRects: Rect[] | null,
   renderScale: number
 ) {
+  if (clipRects && clipRects.length === 0) return;
+
   const params = computeCanvasGrainParams(grain, width, height, renderScale);
   if (!params.enabled) return;
 
@@ -69,8 +84,8 @@ function drawFilmGrain(
 
   octx.putImageData(imgData, 0, 0);
 
-  ctx.save();
-  if (clipRects && clipRects.length > 0) {
+  if (typeof ctx.save === "function") ctx.save();
+  if (clipRects && clipRects.length > 0 && typeof ctx.clip === "function") {
     ctx.beginPath();
     for (const r of clipRects) {
       ctx.rect(r.x, r.y, r.width, r.height);
@@ -80,8 +95,16 @@ function drawFilmGrain(
   ctx.globalCompositeOperation = "soft-light";
   ctx.globalAlpha = params.alpha;
   ctx.imageSmoothingEnabled = params.smooth;
-  ctx.drawImage(offscreen, 0, 0, width, height);
-  ctx.restore();
+
+  // Tile bounded noise canvas across output to keep memory <= 1 MB at any export size
+  const tileW = Math.max(1, Math.round(params.noiseWidth * params.grainScale));
+  const tileH = Math.max(1, Math.round(params.noiseHeight * params.grainScale));
+  for (let ty = 0; ty < height; ty += tileH) {
+    for (let tx = 0; tx < width; tx += tileW) {
+      ctx.drawImage(offscreen, tx, ty, tileW, tileH);
+    }
+  }
+  if (typeof ctx.restore === "function") ctx.restore();
 }
 
 function drawPaneContent(
@@ -91,14 +114,19 @@ function drawPaneContent(
   img: HTMLImageElement | undefined,
   paneIndex: number,
   config: LayoutConfig,
-  renderScale: number
-) {
+  renderScale: number,
+  hidePlaceholders: boolean
+): Rect | null {
   const paneState = config.panes[paneIndex] ?? config.panes[0];
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(scaledPane.x, scaledPane.y, scaledPane.width, scaledPane.height);
-  ctx.clip();
+  if (typeof ctx.save === "function") ctx.save();
+  if (typeof ctx.clip === "function") {
+    ctx.beginPath();
+    ctx.rect(scaledPane.x, scaledPane.y, scaledPane.width, scaledPane.height);
+    ctx.clip();
+  }
+
+  let drawnPhotoRect: Rect | null = null;
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
     const placement = computeImagePlacement(
@@ -110,16 +138,23 @@ function drawPaneContent(
       paneState.panX,
       paneState.panY
     );
+    const scaledDraw: Rect = {
+      x: placement.drawRect.x * renderScale,
+      y: placement.drawRect.y * renderScale,
+      width: placement.drawRect.width * renderScale,
+      height: placement.drawRect.height * renderScale,
+    };
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(
       img,
-      placement.drawRect.x * renderScale,
-      placement.drawRect.y * renderScale,
-      placement.drawRect.width * renderScale,
-      placement.drawRect.height * renderScale
+      scaledDraw.x,
+      scaledDraw.y,
+      scaledDraw.width,
+      scaledDraw.height
     );
-  } else {
+    drawnPhotoRect = intersectRects(scaledPane, scaledDraw);
+  } else if (!hidePlaceholders) {
     ctx.fillStyle = PLACEHOLDER_BG;
     ctx.fillRect(
       scaledPane.x,
@@ -127,17 +162,20 @@ function drawPaneContent(
       scaledPane.width,
       scaledPane.height
     );
-    ctx.fillStyle = PLACEHOLDER_TEXT;
-    ctx.font = `${Math.max(12, Math.round(18 * renderScale))}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      `${paneIndex + 1}`,
-      scaledPane.x + scaledPane.width / 2,
-      scaledPane.y + scaledPane.height / 2
-    );
+    if (typeof ctx.fillText === "function") {
+      ctx.fillStyle = PLACEHOLDER_TEXT;
+      ctx.font = `${Math.max(12, Math.round(18 * renderScale))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        `${paneIndex + 1}`,
+        scaledPane.x + scaledPane.width / 2,
+        scaledPane.y + scaledPane.height / 2
+      );
+    }
   }
-  ctx.restore();
+  if (typeof ctx.restore === "function") ctx.restore();
+  return drawnPhotoRect;
 }
 
 export function renderLayoutToCanvas(
@@ -164,7 +202,7 @@ export function renderLayoutToCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return { renderScale };
 
-  ctx.fillStyle = config.backgroundColor;
+  ctx.fillStyle = normalizeHexColor(config.backgroundColor, "#FFFFFF");
   ctx.fillRect(0, 0, w, h);
 
   const scaledPanes: Rect[] = layout.panes.map((p) => ({
@@ -174,6 +212,8 @@ export function renderLayoutToCanvas(
     height: p.height * renderScale,
   }));
 
+  const drawnPhotoRects: Rect[] = [];
+
   for (let i = 0; i < layout.panes.length; i++) {
     const paneState = config.panes[i] ?? config.panes[0];
     const sourceId =
@@ -182,21 +222,26 @@ export function renderLayoutToCanvas(
         : paneState?.photoId;
     const img = sourceId ? loadedImages.get(sourceId) : undefined;
 
-    drawPaneContent(
+    const photoRect = drawPaneContent(
       ctx,
       layout.panes[i],
       scaledPanes[i],
       img,
       i,
       config,
-      renderScale
+      renderScale,
+      Boolean(options.hidePlaceholders)
     );
+    if (photoRect) drawnPhotoRects.push(photoRect);
 
     if (layout.keylinePx > 0) {
       const strokeW = Math.max(1, layout.keylinePx * renderScale);
       const sp = scaledPanes[i];
-      ctx.save();
-      ctx.strokeStyle = config.passePartout.keylineColor;
+      if (typeof ctx.save === "function") ctx.save();
+      ctx.strokeStyle = normalizeHexColor(
+        config.passePartout.keylineColor,
+        "#CCCCCC"
+      );
       ctx.lineWidth = strokeW;
       ctx.strokeRect(
         sp.x + strokeW / 2,
@@ -204,7 +249,7 @@ export function renderLayoutToCanvas(
         sp.width - strokeW,
         sp.height - strokeW
       );
-      ctx.restore();
+      if (typeof ctx.restore === "function") ctx.restore();
     }
   }
 
@@ -214,7 +259,7 @@ export function renderLayoutToCanvas(
       w,
       h,
       config.grain,
-      config.grain.target === "photos" ? scaledPanes : null,
+      config.grain.target === "photos" ? drawnPhotoRects : null,
       renderScale
     );
   }
@@ -225,12 +270,14 @@ export function renderLayoutToCanvas(
     scaledPanes[options.selectedPaneIndex]
   ) {
     const sel = scaledPanes[options.selectedPaneIndex];
-    ctx.save();
+    if (typeof ctx.save === "function") ctx.save();
     ctx.strokeStyle = SELECTION_OUTLINE_COLOR;
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    if (typeof ctx.setLineDash === "function") {
+      ctx.setLineDash([6, 4]);
+    }
     ctx.strokeRect(sel.x + 1, sel.y + 1, sel.width - 2, sel.height - 2);
-    ctx.restore();
+    if (typeof ctx.restore === "function") ctx.restore();
   }
 
   return { renderScale };
@@ -255,7 +302,8 @@ export function sampleMutedColorFromImage(img: HTMLImageElement): string {
     b += data[i + 2];
   }
 
-  const toHex = (n: number) => Math.round(n / count).toString(16).padStart(2, "0");
+  const toHex = (n: number) =>
+    Math.round(n / count).toString(16).padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
@@ -263,13 +311,28 @@ export function downloadLayoutAsJpeg(
   config: LayoutConfig,
   loadedImages: Map<string, HTMLImageElement>
 ): string {
+  const layout = computeLayout(config);
+  const totalPixels = layout.canvasWidth * layout.canvasHeight;
+  if (totalPixels > MAX_BROWSER_EXPORT_PIXELS) {
+    throw new Error(
+      `Canvas size ${layout.canvasWidth}×${layout.canvasHeight} exceeds browser export limit.`
+    );
+  }
+
   const exportCanvas = document.createElement("canvas");
   renderLayoutToCanvas(exportCanvas, config, loadedImages, {
     showSelectionOutline: false,
+    hidePlaceholders: true,
   });
 
-  const quality = Math.max(0.6, Math.min(1, config.exportConfig.jpegQuality / 100));
+  const quality = Math.max(
+    0.6,
+    Math.min(1, config.exportConfig.jpegQuality / 100)
+  );
   const dataUrl = exportCanvas.toDataURL("image/jpeg", quality);
+  if (!dataUrl || !dataUrl.startsWith("data:image/jpeg")) {
+    throw new Error("Browser failed to encode JPEG image.");
+  }
 
   const ratioTag = config.aspectRatio.replace(":", "x");
   const filename = `${config.exportConfig.fileNamePrefix || "ig-export"}_${ratioTag}_${exportCanvas.width}x${exportCanvas.height}.jpg`;

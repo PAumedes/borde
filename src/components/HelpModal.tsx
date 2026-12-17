@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import type { Locale, TranslationKey } from "../i18n/translations";
+import { openExternalUrl } from "../uxp/photoshopBridge";
 
 interface HelpModalProps {
   open: boolean;
@@ -16,6 +18,28 @@ const HELP_SECTIONS: Array<[TranslationKey, TranslationKey]> = [
 ];
 
 export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const docsUrl = `https://paumedes.github.io/ps-ig-studio/help.html?lang=${locale}`;
@@ -25,13 +49,20 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={t("help.title")}
+      aria-labelledby="help-modal-title"
       onClick={onClose}
     >
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 className="modal-title">{t("help.title")}</h2>
-          <button type="button" className="secondary-btn" onClick={onClose}>
+          <h2 id="help-modal-title" className="modal-title">
+            {t("help.title")}
+          </h2>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="secondary-btn"
+            onClick={onClose}
+          >
             {t("help.close")}
           </button>
         </div>
@@ -51,6 +82,10 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
             target="_blank"
             rel="noreferrer"
             className="docs-link"
+            onClick={(e) => {
+              e.preventDefault();
+              void openExternalUrl(docsUrl);
+            }}
           >
             {t("help.docsLink")} ↗
           </a>

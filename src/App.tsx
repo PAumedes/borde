@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
 } from "react";
@@ -53,6 +54,29 @@ function detectInitialLocale(): Locale {
   return "en";
 }
 
+function assignImportedPhotos(
+  prev: LayoutConfig,
+  newAssets: PhotoAsset[],
+  selectedPane: number,
+  paneCount: number
+): LayoutConfig {
+  if (newAssets.length === 0) return prev;
+  const nextPanes = [...prev.panes];
+  if (prev.sourceMode === "single") {
+    nextPanes[0] = { ...nextPanes[0], photoId: newAssets[0].id };
+    return { ...prev, panes: nextPanes };
+  }
+
+  const visibleCount = Math.max(1, Math.min(paneCount, nextPanes.length));
+  const startIdx = selectedPane < visibleCount ? selectedPane : 0;
+  const assignCount = Math.min(newAssets.length, visibleCount);
+  for (let i = 0; i < assignCount; i++) {
+    const targetIdx = (startIdx + i) % visibleCount;
+    nextPanes[targetIdx] = { ...nextPanes[targetIdx], photoId: newAssets[i].id };
+  }
+  return { ...prev, panes: nextPanes };
+}
+
 export function App() {
   const inUxp = useMemo(() => isUxpEnvironment(), []);
 
@@ -68,12 +92,33 @@ export function App() {
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
+  const startedDecodeIdsRef = useRef<Set<string>>(new Set());
+  const ownedUrlsRef = useRef<Set<string>>(new Set());
+
   const t = useMemo(() => createTranslator(locale), [locale]);
   const layout = useMemo(() => computeLayout(config), [config]);
   const templateDef = useMemo(
     () => getTemplateDef(config.template),
     [config.template]
   );
+
+  // Sync <html lang> with active locale
+  useEffect(() => {
+    try {
+      document.documentElement.lang = locale;
+    } catch {
+      // Ignore in restricted hosts
+    }
+  }, [locale]);
+
+  // Revoke any owned blob: Object URLs on unmount
+  useEffect(() => {
+    const urls = ownedUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   // Initialize sample photos in browser preview or open docs in Photoshop UXP
   useEffect(() => {
@@ -92,29 +137,38 @@ export function App() {
     }));
   }, [inUxp]);
 
-  // Load preview HTMLImageElement objects whenever photos change
+  // Single-pass image decode per asset (never restarts in-flight decodes)
   useEffect(() => {
-    let cancelled = false;
-    const toLoad = photos.filter((p) => p.previewUrl && !loadedImages.has(p.id));
+    const toLoad = photos.filter(
+      (p) => p.previewUrl && !startedDecodeIdsRef.current.has(p.id)
+    );
     if (toLoad.length === 0) return;
 
     toLoad.forEach((asset) => {
+      startedDecodeIdsRef.current.add(asset.id);
       const img = new Image();
       img.onload = () => {
-        if (cancelled) return;
         setLoadedImages((prev) => {
           const next = new Map(prev);
           next.set(asset.id, img);
           return next;
         });
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          setPhotos((prev) =>
+            prev.map((p) =>
+              p.id === asset.id
+                ? { ...p, width: img.naturalWidth, height: img.naturalHeight }
+                : p
+            )
+          );
+        }
+      };
+      img.onerror = () => {
+        startedDecodeIdsRef.current.delete(asset.id);
       };
       img.src = asset.previewUrl;
     });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [photos, loadedImages]);
+  }, [photos]);
 
   useEffect(() => {
     if (selectedPane >= templateDef.paneCount) {
@@ -170,34 +224,21 @@ export function App() {
 
     const newAssets: PhotoAsset[] = Array.from(files).map((file, idx) => {
       const url = URL.createObjectURL(file);
-      const id = `upload-${Date.now()}-${idx}`;
-      const probe = new Image();
-      probe.onload = () => {
-        setPhotos((prev) =>
-          prev.map((p) =>
-            p.id === id
-              ? { ...p, width: probe.naturalWidth, height: probe.naturalHeight }
-              : p
-          )
-        );
+      ownedUrlsRef.current.add(url);
+      return {
+        id: `upload-${Date.now()}-${idx}`,
+        name: file.name,
+        width: 1080,
+        height: 1080,
+        previewUrl: url,
+        ownsObjectUrl: true,
       };
-      probe.src = url;
-      return { id, name: file.name, width: 1080, height: 1080, previewUrl: url };
     });
 
     setPhotos((prev) => [...newAssets, ...prev]);
-    setConfig((prev) => {
-      const nextPanes = [...prev.panes];
-      if (prev.sourceMode === "single") {
-        nextPanes[0] = { ...nextPanes[0], photoId: newAssets[0].id };
-      } else {
-        newAssets.forEach((a, i) => {
-          const targetIdx = (selectedPane + i) % nextPanes.length;
-          nextPanes[targetIdx] = { ...nextPanes[targetIdx], photoId: a.id };
-        });
-      }
-      return { ...prev, panes: nextPanes };
-    });
+    setConfig((prev) =>
+      assignImportedPhotos(prev, newAssets, selectedPane, templateDef.paneCount)
+    );
     setStatusMessage(t("status.loadedPhotos", { count: newAssets.length }));
     e.target.value = "";
   };
@@ -206,7 +247,9 @@ export function App() {
     const picked = await pickUxpLocalPhotos();
     if (picked.length === 0) return;
     setPhotos((prev) => [...picked, ...prev]);
-    updatePane(selectedPane, { photoId: picked[0].id });
+    setConfig((prev) =>
+      assignImportedPhotos(prev, picked, selectedPane, templateDef.paneCount)
+    );
     setStatusMessage(t("status.addedFiles", { count: picked.length }));
   };
 
@@ -241,13 +284,55 @@ export function App() {
     setStatusMessage(t("status.sampledColor", { hex: sampled }));
   };
 
+  const hasPendingAssignedBrowserImages = (): boolean => {
+    const visibleCount = templateDef.paneCount;
+    for (let i = 0; i < visibleCount; i++) {
+      const sourceId =
+        config.sourceMode === "single"
+          ? config.panes[0]?.photoId
+          : config.panes[i]?.photoId;
+      if (sourceId && !loadedImages.has(sourceId)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const handleExport = async () => {
+    if (!inUxp && hasPendingAssignedBrowserImages()) {
+      setStatusMessage(t("status.imagesPending"));
+      return;
+    }
+
     setIsExporting(true);
     setStatusMessage(t("status.exporting"));
     try {
       if (inUxp) {
         const res = await runPhotoshopBuild(config, photos);
-        setStatusMessage(res.status);
+        if (res.outcome === "cancelled") {
+          setStatusMessage(t("status.psCancelled"));
+        } else if (res.outcome === "exported-srgb-jpeg") {
+          setStatusMessage(
+            t("status.psExportedSrgbJpeg", {
+              width: res.width,
+              height: res.height,
+            })
+          );
+        } else if (res.outcome === "exported-jpeg") {
+          setStatusMessage(
+            t("status.psExportedJpeg", {
+              width: res.width,
+              height: res.height,
+            })
+          );
+        } else {
+          setStatusMessage(
+            t("status.psCreatedPsd", {
+              width: res.width,
+              height: res.height,
+            })
+          );
+        }
       } else {
         const filename = downloadLayoutAsJpeg(config, loadedImages);
         setStatusMessage(t("status.downloaded", { filename }));
@@ -262,7 +347,9 @@ export function App() {
 
   const exportLabel = inUxp
     ? config.exportConfig.mode === "jpeg"
-      ? t("export.cta.uxpJpeg")
+      ? config.exportConfig.convertToSrgb
+        ? t("export.cta.uxpSrgbJpeg")
+        : t("export.cta.uxpJpeg")
       : t("export.cta.uxpPsd")
     : t("export.cta.browser", {
         width: layout.canvasWidth,
@@ -287,6 +374,7 @@ export function App() {
             <button
               type="button"
               className={locale === "en" ? "active" : ""}
+              aria-pressed={locale === "en"}
               onClick={() => setLocale("en")}
             >
               EN
@@ -294,6 +382,7 @@ export function App() {
             <button
               type="button"
               className={locale === "es" ? "active" : ""}
+              aria-pressed={locale === "es"}
               onClick={() => setLocale("es")}
             >
               ES
@@ -336,6 +425,7 @@ export function App() {
                 key={id}
                 type="button"
                 className={`nav-tab ${activeTab === id ? "active" : ""}`}
+                aria-pressed={activeTab === id}
                 onClick={() => setActiveTab(id)}
               >
                 {label}
@@ -367,6 +457,7 @@ export function App() {
                 config={config}
                 layout={layout}
                 paneCount={templateDef.paneCount}
+                inUxp={inUxp}
                 onPatchPassePartout={patchPassePartout}
                 onChangeBackground={(hex) =>
                   patchConfig({ backgroundColor: hex })
@@ -387,6 +478,7 @@ export function App() {
             {activeTab === "export" && (
               <ExportTab
                 exportConfig={config.exportConfig}
+                inUxp={inUxp}
                 onPatchExport={patchExport}
                 t={t}
               />
@@ -402,7 +494,9 @@ export function App() {
             >
               {exportLabel}
             </button>
-            <div className="status-line">{statusMessage}</div>
+            <div className="status-line" role="status" aria-live="polite">
+              {statusMessage}
+            </div>
           </footer>
         </aside>
       </div>

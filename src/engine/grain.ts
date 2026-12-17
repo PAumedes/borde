@@ -9,6 +9,7 @@ const PS_MIN_BLUR_RADIUS = 0.2;
 const PS_OPACITY_SCALE = 0.9;
 
 const CANVAS_MIN_NOISE_DIM = 16;
+export const CANVAS_MAX_NOISE_TILE_DIM = 512;
 const CANVAS_CONTRAST_BASE = 0.55;
 const CANVAS_CONTRAST_SPAN = 1.35;
 const CANVAS_STRENGTH_MAX = 115;
@@ -28,6 +29,7 @@ export interface CanvasGrainParams {
   enabled: boolean;
   noiseWidth: number;
   noiseHeight: number;
+  grainScale: number;
   strength: number;
   alpha: number;
   smooth: boolean;
@@ -83,6 +85,7 @@ export function computeCanvasGrainParams(
       enabled: false,
       noiseWidth: 0,
       noiseHeight: 0,
+      grainScale: 1,
       strength: 0,
       alpha: 0,
       smooth: false,
@@ -94,13 +97,15 @@ export function computeCanvasGrainParams(
   const roughness = clamp(grain.roughness, 0, 100);
 
   const grainScale = Math.max(0.5, size * Math.max(0.5, renderScale));
-  const noiseWidth = Math.max(
+  const noiseWidth = clamp(
+    Math.round(canvasWidth / grainScale),
     CANVAS_MIN_NOISE_DIM,
-    Math.round(canvasWidth / grainScale)
+    CANVAS_MAX_NOISE_TILE_DIM
   );
-  const noiseHeight = Math.max(
+  const noiseHeight = clamp(
+    Math.round(canvasHeight / grainScale),
     CANVAS_MIN_NOISE_DIM,
-    Math.round(canvasHeight / grainScale)
+    CANVAS_MAX_NOISE_TILE_DIM
   );
 
   const contrast =
@@ -116,6 +121,7 @@ export function computeCanvasGrainParams(
     enabled: true,
     noiseWidth,
     noiseHeight,
+    grainScale,
     strength,
     alpha,
     smooth: size >= 1.1,

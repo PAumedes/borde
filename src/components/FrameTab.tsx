@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { isValidHexColor, normalizeHexColor } from "../engine/color";
 import { BACKGROUND_SWATCHES } from "../engine/layout";
 import type {
   ComputedLayout,
@@ -10,6 +12,7 @@ interface FrameTabProps {
   config: LayoutConfig;
   layout: ComputedLayout;
   paneCount: number;
+  inUxp: boolean;
   onPatchPassePartout: (patch: Partial<PassePartoutConfig>) => void;
   onChangeBackground: (hex: string) => void;
   onEyedropper: () => void;
@@ -20,19 +23,56 @@ export function FrameTab({
   config,
   layout,
   paneCount,
+  inUxp,
   onPatchPassePartout,
   onChangeBackground,
   onEyedropper,
   t,
 }: FrameTabProps) {
   const { passePartout } = config;
+  const [bgDraft, setBgDraft] = useState(config.backgroundColor);
+  const [bgInvalid, setBgInvalid] = useState(false);
+  const [keylineDraft, setKeylineDraft] = useState(passePartout.keylineColor);
+  const [keylineInvalid, setKeylineInvalid] = useState(false);
+
+  useEffect(() => {
+    setBgDraft(config.backgroundColor);
+    setBgInvalid(false);
+  }, [config.backgroundColor]);
+
+  useEffect(() => {
+    setKeylineDraft(passePartout.keylineColor);
+    setKeylineInvalid(false);
+  }, [passePartout.keylineColor]);
+
+  const handleBgDraftChange = (raw: string) => {
+    setBgDraft(raw);
+    if (isValidHexColor(raw)) {
+      setBgInvalid(false);
+      onChangeBackground(normalizeHexColor(raw, config.backgroundColor));
+    } else {
+      setBgInvalid(true);
+    }
+  };
+
+  const handleKeylineDraftChange = (raw: string) => {
+    setKeylineDraft(raw);
+    if (isValidHexColor(raw)) {
+      setKeylineInvalid(false);
+      onPatchPassePartout({
+        keylineColor: normalizeHexColor(raw, passePartout.keylineColor),
+      });
+    } else {
+      setKeylineInvalid(true);
+    }
+  };
 
   return (
     <>
       <div className="section">
         <span className="section-title">{t("frame.passePartout")}</span>
 
-        <div className="slider-row">
+        <label className="slider-row">
           <div className="slider-meta">
             <span>{t("frame.outerMargin")}</span>
             <span className="slider-value">
@@ -49,9 +89,9 @@ export function FrameTab({
               onPatchPassePartout({ marginPercent: Number(e.target.value) })
             }
           />
-        </div>
+        </label>
 
-        <div className="slider-row">
+        <label className="slider-row">
           <div className="slider-meta">
             <span>{t("frame.galleryOffset")}</span>
             <span className="slider-value">
@@ -70,10 +110,10 @@ export function FrameTab({
               })
             }
           />
-        </div>
+        </label>
 
         {paneCount > 1 && (
-          <div className="slider-row">
+          <label className="slider-row">
             <div className="slider-meta">
               <span>{t("frame.innerGutter")}</span>
               <span className="slider-value">{passePartout.gutterPx}px</span>
@@ -88,53 +128,71 @@ export function FrameTab({
                 onPatchPassePartout({ gutterPx: Number(e.target.value) })
               }
             />
-          </div>
+          </label>
         )}
       </div>
 
       <div className="section">
         <span className="section-title">{t("frame.backgroundColor")}</span>
         <div className="swatch-row">
-          {BACKGROUND_SWATCHES.map((swatch) => (
-            <button
-              key={swatch.hex}
-              type="button"
-              className={`swatch ${config.backgroundColor.toUpperCase() === swatch.hex ? "active" : ""}`}
-              style={{ backgroundColor: swatch.hex }}
-              title={swatch.label}
-              onClick={() => onChangeBackground(swatch.hex)}
+          {BACKGROUND_SWATCHES.map((swatch) => {
+            const active = config.backgroundColor.toUpperCase() === swatch.hex;
+            return (
+              <button
+                key={swatch.hex}
+                type="button"
+                className={`swatch ${active ? "active" : ""}`}
+                style={{ backgroundColor: swatch.hex }}
+                title={swatch.label}
+                aria-label={swatch.label}
+                aria-pressed={active}
+                onClick={() => onChangeBackground(swatch.hex)}
+              />
+            );
+          })}
+          {!inUxp && (
+            <input
+              type="color"
+              className="color-input"
+              value={config.backgroundColor}
+              onChange={(e) => onChangeBackground(e.target.value.toUpperCase())}
+              title={t("frame.backgroundColor")}
+              aria-label={t("frame.backgroundColor")}
             />
-          ))}
-          <input
-            type="color"
-            className="color-input"
-            value={config.backgroundColor}
-            onChange={(e) => onChangeBackground(e.target.value.toUpperCase())}
-            title={t("frame.backgroundColor")}
-          />
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={onEyedropper}
-          >
-            {t("frame.matchPhoto")}
-          </button>
+          )}
+          {!inUxp && (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={onEyedropper}
+            >
+              {t("frame.matchPhoto")}
+            </button>
+          )}
         </div>
 
-        <div className="field">
-          <label>{t("frame.hex")}</label>
+        <label className="field">
+          <span>{t("frame.hex")}</span>
           <input
             type="text"
             className="text-input"
-            value={config.backgroundColor}
-            onChange={(e) => onChangeBackground(e.target.value)}
+            value={bgDraft}
+            aria-invalid={bgInvalid}
+            onChange={(e) => handleBgDraftChange(e.target.value)}
+            onBlur={() => {
+              if (bgInvalid) {
+                setBgDraft(config.backgroundColor);
+                setBgInvalid(false);
+              }
+            }}
           />
-        </div>
+        </label>
+        {bgInvalid && <p className="hint-text">{t("frame.invalidHex")}</p>}
       </div>
 
       <div className="section">
         <span className="section-title">{t("frame.keyline")}</span>
-        <div className="slider-row">
+        <label className="slider-row">
           <div className="slider-meta">
             <span>{t("frame.strokeWidth")}</span>
             <span className="slider-value">{passePartout.keylinePx}px</span>
@@ -149,22 +207,43 @@ export function FrameTab({
               onPatchPassePartout({ keylinePx: Number(e.target.value) })
             }
           />
-        </div>
+        </label>
 
         {passePartout.keylinePx > 0 && (
-          <div className="swatch-row">
-            <input
-              type="color"
-              className="color-input"
-              value={passePartout.keylineColor}
-              onChange={(e) =>
-                onPatchPassePartout({ keylineColor: e.target.value })
-              }
-            />
-            <span className="slider-value">
-              {passePartout.keylineColor.toUpperCase()}
-            </span>
-          </div>
+          <>
+            <div className="swatch-row">
+              {!inUxp && (
+                <input
+                  type="color"
+                  className="color-input"
+                  value={passePartout.keylineColor}
+                  aria-label={t("frame.keyline")}
+                  onChange={(e) =>
+                    onPatchPassePartout({
+                      keylineColor: e.target.value.toUpperCase(),
+                    })
+                  }
+                />
+              )}
+              <input
+                type="text"
+                className="text-input"
+                value={keylineDraft}
+                aria-label={t("frame.hex")}
+                aria-invalid={keylineInvalid}
+                onChange={(e) => handleKeylineDraftChange(e.target.value)}
+                onBlur={() => {
+                  if (keylineInvalid) {
+                    setKeylineDraft(passePartout.keylineColor);
+                    setKeylineInvalid(false);
+                  }
+                }}
+              />
+            </div>
+            {keylineInvalid && (
+              <p className="hint-text">{t("frame.invalidHex")}</p>
+            )}
+          </>
         )}
       </div>
     </>

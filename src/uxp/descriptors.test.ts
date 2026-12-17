@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertBatchPlayResults,
+  buildCloseWithoutSavingDescriptor,
+  buildConvertToSrgbDescriptor,
   buildGrainDescriptors,
   buildJpegSaveDescriptor,
   buildKeylineEffectDescriptor,
@@ -43,6 +46,10 @@ describe("Photoshop UXP batchPlay descriptor builders", () => {
       monochrome: true,
       target: "photos",
     });
+    expect(photosOnly[0]).toMatchObject({
+      _obj: "select",
+      _target: [{ _ref: "layer", _name: "Photos" }],
+    });
     expect(photosOnly.some((d) => d._obj === "groupEvent")).toBe(true);
     expect(photosOnly.some((d) => d._obj === "gaussianBlur")).toBe(true);
 
@@ -57,11 +64,31 @@ describe("Photoshop UXP batchPlay descriptor builders", () => {
     expect(wholeCanvas.some((d) => d._obj === "gaussianBlur")).toBe(false);
   });
 
-  it("maps JPEG quality 60..100 cleanly into Photoshop's 1..12 scale", () => {
+  it("maps JPEG quality 60..100 cleanly into Photoshop's 1..12 scale with embedProfiles", () => {
     const desc = buildJpegSaveDescriptor("token-123", 90, true);
     const asObj = desc.as as Record<string, unknown>;
     expect(asObj.extendedQuality).toBe(11);
-    expect(desc.embedColorProfile).toBe(true);
+    expect(desc.embedProfiles).toBe(true);
+  });
+
+  it("targets explicit document IDs for sRGB conversion and close", () => {
+    const convert = buildConvertToSrgbDescriptor(42);
+    expect(convert._target).toEqual([{ _ref: "document", _id: 42 }]);
+    const close = buildCloseWithoutSavingDescriptor(42);
+    expect(close._target).toEqual([{ _ref: "document", _id: 42 }]);
+  });
+
+  it("throws when Photoshop batchPlay returns an error descriptor", () => {
+    expect(() =>
+      assertBatchPlayResults(
+        [{ _obj: "error", message: "Could not complete the Save command." }],
+        "Save JPEG"
+      )
+    ).toThrow(/Save JPEG: Could not complete the Save command/);
+
+    expect(assertBatchPlayResults([{ _obj: "ok" }], "OK step")).toEqual([
+      { _obj: "ok" },
+    ]);
   });
 
   it("builds inset keyline stroke effect descriptor", () => {

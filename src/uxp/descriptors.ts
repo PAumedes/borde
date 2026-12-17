@@ -11,11 +11,37 @@ const TARGET_LAYER_REF = {
   _enum: "ordinal",
   _value: "targetEnum",
 };
-const TARGET_DOC_REF = {
-  _ref: "document",
-  _enum: "ordinal",
-  _value: "targetEnum",
-};
+
+function docRef(docId?: number): ActionDescriptor {
+  return docId != null
+    ? { _ref: "document", _id: docId }
+    : { _ref: "document", _enum: "ordinal", _value: "targetEnum" };
+}
+
+/**
+ * Inspects batchPlay results and throws if Photoshop returned an error descriptor.
+ */
+export function assertBatchPlayResults(
+  results: unknown,
+  stepName: string
+): Record<string, unknown>[] {
+  if (!Array.isArray(results)) return [];
+  const typed = results as Record<string, unknown>[];
+  for (const item of typed) {
+    if (
+      item &&
+      typeof item === "object" &&
+      (item._obj === "error" || typeof item.message === "string")
+    ) {
+      const detail =
+        typeof item.message === "string"
+          ? item.message
+          : `Photoshop error code ${String(item.result ?? "unknown")}`;
+      throw new Error(`${stepName}: ${detail}`);
+    }
+  }
+  return typed;
+}
 
 /**
  * Photoshop ActionDescriptors use "grain" (not "green") for the green channel.
@@ -51,6 +77,17 @@ export function buildNewDocumentDescriptor(
   };
 }
 
+export function buildDuplicateMergedDocDescriptor(
+  sourceDocId: number
+): ActionDescriptor {
+  return {
+    _obj: "duplicate",
+    _target: [{ _ref: "document", _id: sourceDocId }],
+    merged: true,
+    name: "IG Frame Studio Temp Copy",
+  };
+}
+
 export function buildSolidColorLayerDescriptor(
   name: string,
   hex: string
@@ -74,6 +111,23 @@ export function buildLayerGroupDescriptor(name: string): ActionDescriptor {
     _obj: "make",
     _target: [{ _ref: "layerSection" }],
     using: { _obj: "layerSection", name },
+  };
+}
+
+export function buildSelectLayerByNameDescriptor(
+  name: string
+): ActionDescriptor {
+  return {
+    _obj: "select",
+    _target: [{ _ref: "layer", _name: name }],
+    makeVisible: false,
+  };
+}
+
+export function buildGetActiveLayerBoundsDescriptor(): ActionDescriptor {
+  return {
+    _obj: "get",
+    _target: [{ _property: "boundsNoEffects" }, TARGET_LAYER_REF],
   };
 }
 
@@ -160,11 +214,20 @@ export function buildKeylineEffectDescriptor(
   };
 }
 
-export function buildGrainDescriptors(grain: GrainConfig): ActionDescriptor[] {
+export function buildGrainDescriptors(
+  grain: GrainConfig,
+  photosGroupName = "Photos"
+): ActionDescriptor[] {
   const params = computePhotoshopGrainParams(grain);
   if (!params.enabled) return [];
 
-  const steps: ActionDescriptor[] = [
+  const steps: ActionDescriptor[] = [];
+
+  if (params.clipToPhotos) {
+    steps.push(buildSelectLayerByNameDescriptor(photosGroupName));
+  }
+
+  steps.push(
     {
       _obj: "make",
       _target: [{ _ref: "layer" }],
@@ -181,8 +244,8 @@ export function buildGrainDescriptors(grain: GrainConfig): ActionDescriptor[] {
       distribution: { _enum: "distribution", _value: "gaussian" },
       noise: { _unit: "percentUnit", _value: params.noisePercent },
       monochromatic: params.monochrome,
-    },
-  ];
+    }
+  );
 
   if (params.blurRadius > 0) {
     steps.push({
@@ -201,10 +264,12 @@ export function buildGrainDescriptors(grain: GrainConfig): ActionDescriptor[] {
   return steps;
 }
 
-export function buildConvertToSrgbDescriptor(): ActionDescriptor {
+export function buildConvertToSrgbDescriptor(
+  workingDocId?: number
+): ActionDescriptor {
   return {
     _obj: "convertToProfile",
-    _target: [TARGET_DOC_REF],
+    _target: [docRef(workingDocId)],
     to: SRGB_PROFILE_NAME,
     intent: { _enum: "intent", _value: "image" },
     mapBlack: true,
@@ -216,7 +281,7 @@ export function buildConvertToSrgbDescriptor(): ActionDescriptor {
 export function buildJpegSaveDescriptor(
   sessionToken: string,
   jpegQuality: number,
-  embedColorProfile: boolean
+  embedProfiles: boolean
 ): ActionDescriptor {
   const psQuality = clamp(Math.round((jpegQuality / 100) * 12), 1, 12);
   return {
@@ -228,13 +293,19 @@ export function buildJpegSaveDescriptor(
     },
     in: { _path: sessionToken, _kind: "local" },
     copy: true,
-    embedColorProfile,
+    embedProfiles,
   };
 }
 
-export function buildCloseWithoutSavingDescriptor(): ActionDescriptor {
-  return {
+export function buildCloseWithoutSavingDescriptor(
+  docId?: number
+): ActionDescriptor {
+  const descriptor: ActionDescriptor = {
     _obj: "close",
     saving: { _enum: "yesNo", _value: "no" },
   };
+  if (docId != null) {
+    descriptor._target = [{ _ref: "document", _id: docId }];
+  }
+  return descriptor;
 }

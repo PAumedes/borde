@@ -107,6 +107,60 @@ describe("computeLayout", () => {
       }
     }
   });
+
+  it("keeps all panes strictly inside innerBounds even with extreme margins and oversized gutters", () => {
+    const allTemplates = [
+      "single",
+      "diptych-col",
+      "diptych-row",
+      "diptych-detail",
+      "triptych-col",
+      "triptych-row",
+      "triptych-feature-left",
+      "triptych-feature-top",
+    ] as const;
+
+    for (const template of allTemplates) {
+      const cfg = createDefaultConfig();
+      cfg.aspectRatio = "custom";
+      cfg.customWidth = 200;
+      cfg.customHeight = 200;
+      cfg.template = template;
+      cfg.passePartout.marginPercent = 25;
+      cfg.passePartout.galleryOffsetPercent = 12;
+      cfg.passePartout.gutterPx = 80;
+
+      const layout = computeLayout(cfg);
+      for (const pane of layout.panes) {
+        expect(pane.width).toBeGreaterThanOrEqual(1);
+        expect(pane.height).toBeGreaterThanOrEqual(1);
+        expect(pane.x).toBeGreaterThanOrEqual(layout.innerBounds.x);
+        expect(pane.y).toBeGreaterThanOrEqual(layout.innerBounds.y);
+        expect(pane.x + pane.width).toBeLessThanOrEqual(
+          layout.innerBounds.x + layout.innerBounds.width
+        );
+        expect(pane.y + pane.height).toBeLessThanOrEqual(
+          layout.innerBounds.y + layout.innerBounds.height
+        );
+      }
+    }
+  });
+
+  it("clamps custom dimensions to valid min/max bounds", () => {
+    const tooSmall = createDefaultConfig();
+    tooSmall.aspectRatio = "custom";
+    tooSmall.customWidth = 10;
+    tooSmall.customHeight = 50;
+    expect(computeLayout(tooSmall).canvasWidth).toBe(200);
+    expect(computeLayout(tooSmall).canvasHeight).toBe(200);
+
+    const tooLarge = createDefaultConfig();
+    tooLarge.aspectRatio = "custom";
+    tooLarge.customWidth = 20000;
+    tooLarge.customHeight = 20000;
+    expect(computeLayout(tooLarge).canvasWidth).toBe(6000);
+    expect(computeLayout(tooLarge).canvasHeight).toBe(6000);
+  });
 });
 
 describe("computeImagePlacement", () => {

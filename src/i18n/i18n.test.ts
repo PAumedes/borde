@@ -16,13 +16,32 @@ describe("EN/ES i18n translations", () => {
     }
   });
 
-  it("interpolates template parameters cleanly in both languages", () => {
+  it("preserves matching placeholder tokens across English and Spanish", () => {
+    const extractTokens = (str: string) =>
+      [...str.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
+
+    for (const key of Object.keys(translations.en) as Array<
+      keyof typeof translations.en
+    >) {
+      expect(
+        extractTokens(translations.es[key]),
+        `Placeholder mismatch for key "${key}"`
+      ).toEqual(extractTokens(translations.en[key]));
+    }
+  });
+
+  it("interpolates template parameters cleanly and treats $& literally", () => {
     const tEn = createTranslator("en");
     const tEs = createTranslator("es");
 
     expect(tEn("pane.label", { n: 2 })).toBe("Pane 2");
     expect(tEs("pane.label", { n: 2 })).toBe("Panel 2");
-    expect(tEn("status.loadedPhotos", { count: 3 })).toContain("3");
-    expect(tEs("status.loadedPhotos", { count: 3 })).toContain("3");
+    expect(tEn("status.loadedPhotos", { count: 3 })).toBe("Loaded 3 photo(s).");
+    expect(tEs("status.loadedPhotos", { count: 3 })).toBe(
+      "Se cargaron 3 foto(s)."
+    );
+    expect(tEn("status.exportFailed", { message: "Price: $&" })).toBe(
+      "Export failed: Price: $&"
+    );
   });
 });
