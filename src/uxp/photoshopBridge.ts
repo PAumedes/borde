@@ -1,3 +1,7 @@
+import {
+  findMissingAssignedPanes,
+  resolvePaneSourceId,
+} from "../engine/assignments";
 import { computePaneFrameGeometry } from "../engine/frames";
 import { computeImagePlacement, computeLayout } from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
@@ -61,7 +65,7 @@ export interface UxpModule {
     };
   };
   shell?: {
-    openExternal?: (url: string) => Promise<void>;
+    openExternal?: (url: string) => Promise<string | void>;
   };
 }
 
@@ -116,8 +120,8 @@ export async function openExternalUrl(url: string): Promise<void> {
     try {
       const uxp = getUxp();
       if (uxp.shell?.openExternal) {
-        await uxp.shell.openExternal(url);
-        return;
+        const errMsg = await uxp.shell.openExternal(url);
+        if (!errMsg) return;
       }
     } catch {
       // Fall back to window.open below
@@ -217,6 +221,7 @@ async function placeAssetIntoWorkingDoc(
       );
     }
 
+    let copyErr: unknown = null;
     try {
       await bp(
         [
@@ -229,12 +234,19 @@ async function placeAssetIntoWorkingDoc(
         ],
         "Copy merged pixels from duplicate"
       );
+    } catch (err) {
+      copyErr = err;
     } finally {
-      await bp(
-        [buildCloseWithoutSavingDescriptor(dupDoc.id)],
-        "Close temporary duplicate document"
-      );
+      try {
+        await bp(
+          [buildCloseWithoutSavingDescriptor(dupDoc.id)],
+          "Close temporary duplicate document"
+        );
+      } catch (closeErr) {
+        if (!copyErr) throw closeErr;
+      }
     }
+    if (copyErr) throw copyErr;
 
     await bp(
       [
@@ -369,6 +381,17 @@ export async function runPhotoshopBuild(
   const uxp = getUxp();
   const layout = computeLayout(config);
   const photoMap = new Map(photos.map((p) => [p.id, p]));
+  const missingPanes = findMissingAssignedPanes(
+    config.panes,
+    layout.panes.length,
+    config.sourceMode,
+    photos
+  );
+  if (missingPanes.length > 0) {
+    throw new Error(
+      `Assigned photo is no longer available for pane(s): ${missingPanes.map((i) => i + 1).join(", ")}. Refresh open documents or reassign.`
+    );
+  }
 
   let saveEntry: UxpFileEntry | null = null;
   if (config.exportConfig.mode === "jpeg") {
@@ -431,10 +454,11 @@ export async function runPhotoshopBuild(
         );
 
         for (let i = 0; i < layout.panes.length; i++) {
-          const sourceId =
-            config.sourceMode === "single"
-              ? config.panes[0]?.photoId
-              : config.panes[i]?.photoId;
+          const sourceId = resolvePaneSourceId(
+            config.panes,
+            i,
+            config.sourceMode
+          );
           const asset = sourceId ? photoMap.get(sourceId) : undefined;
           if (!asset) continue;
 
@@ -481,20 +505,21 @@ export async function runPhotoshopBuild(
           closedWorkingDoc = true;
         }
       } catch (err) {
-        if (!closedWorkingDoc && config.exportConfig.mode === "jpeg") {
+        if (!closedWorkingDoc) {
           try {
-            await ps.action.batchPlay(
+            const closeRes = await ps.action.batchPlay(
               [buildCloseWithoutSavingDescriptor(workingDocId)],
               { synchronousExecution: true }
             );
+            assertBatchPlayResults(closeRes, "Close failed working document");
           } catch {
-            // Best-effort cleanup of the verified working doc only
+            // Best-effort cleanup of the verified working doc without masking primary error
           }
         }
         throw err;
       }
     },
-    { commandName: "IG Frame Studio Export" }
+    { commandName: "Borde Export" }
   );
 
   if (config.exportConfig.mode === "jpeg") {

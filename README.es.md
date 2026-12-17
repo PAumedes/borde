@@ -33,12 +33,12 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 
 ## Qué incluye Borde
 
-- **Marcos Instantáneos y Película**: Proporciones auténticas para **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide** y **Película 35mm**, con tono de papel de archivo, sombra sutil y texto opcional al pie.
-- **Passe-Partout de Galería**: Margen exterior uniforme, desfase inferior estilo museo, separación interna, filete interior fino y fondo blanco, negro, crema o tomado de tu foto.
+- **Marcos Instantáneos, Diapositiva y Película**: Proporciones auténticas para **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide** y **Diapositiva Kodak Ektachrome** (con borde separado, sombra sutil, rotación y sello de archivo opcional), más tiras planas de **Película 35mm** y **Película 70mm**.
+- **Passe-Partout de Galería**: Margen exterior uniforme, desfase inferior estilo museo, separación interna, filete interior fino y fondo blanco, negro, crema o tomado de tu foto (en vista previa web).
 - **Duplas y Trípticos (Varias Fotos o Una Foto)**: Simple, Lado a Lado, Apilada, Entera + Detalle, 3 Columnas, 3 Filas, Destacada Izq. y Destacada Sup.
 - **Relaciones de Aspecto para Instagram**: `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` (`1080×1920`), tamaño personalizado y escala `1×` / `2×`.
 - **Grano de Película No Destructivo**: Cantidad, Tamaño, Rugosidad, modo Monocromático y *Solo Fotos* vs *Lienzo Completo* — en Photoshop como capa de gris neutro al 50% en modo Luz Suave.
-- **Exportación Segura**: JPEG sRGB de 8 bits o documento PSD en capas (Objetos Inteligentes + máscaras) sin modificar jamás tus archivos originales.
+- **Exportación Segura**: Exporta JPEG sRGB de 8 bits o crea un documento nuevo en capas en Photoshop (Objetos Inteligentes + máscaras) sin modificar jamás tus archivos originales.
 - **Bilingüe (`EN` / `ES`)**: Cambio inmediato de idioma en la aplicación, la ayuda integrada y la web de documentación.
 
 ---

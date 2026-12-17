@@ -35,12 +35,12 @@ Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 6
 
 Preparing photographs for Instagram shouldn't feel like graphic design busywork. **Borde** stays quiet, intuitive, and photography-first:
 
-- **Instant & Film Frames**: Authentic physical proportions for **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide**, and **35mm Film** — with archival paper tone, subtle card shadows, and an optional sans-serif caption on the bottom chin.
-- **Gallery Passe-Partout**: Uniform outer margin, museum bottom-weighted vertical offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds.
+- **Instant, Slide & Film Frames**: Authentic physical proportions for **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide**, **Kodak Ektachrome Diapo Slide** (with optional detached-border depth, subtle card shadow, rotation, and archival stamp caption), plus full-width flat-scanned **35mm Film** & **70mm Cinema Film** strips.
+- **Gallery Passe-Partout**: Uniform outer margin, museum bottom-weighted vertical offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds (browser preview).
 - **Diptychs & Triptychs (Multi-Photo or Single-Photo)**: Single, Side-by-Side, Stacked, Full + Detail, 3 Columns, 3 Rows, Feature Left, Feature Top — works with multiple photographs or detail crops from one photograph.
 - **Instagram Aspect Ratios**: `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` (`1080×1920`), Custom dimensions, plus `1×` / `2×` export scaling.
 - **Non-Destructive Film Grain**: Amount, Size, Roughness, Monochrome toggle, and *Photos Only* vs *Whole Canvas* — rendered in Photoshop as an editable 50% gray Soft Light layer.
-- **Safe Export Pipeline**: Exports 8-bit sRGB JPEGs or layered PSD documents (Smart Objects + vector/pixel masks) without ever touching your original files.
+- **Safe Export Pipeline**: Exports 8-bit sRGB JPEGs or creates a new unsaved layered Photoshop document (Smart Objects + masks) without ever touching your original files.
 - **Bilingual (`EN` / `ES`)**: Instant language switch across the app, in-app Help modal, and GitHub Pages documentation.
 
 ---

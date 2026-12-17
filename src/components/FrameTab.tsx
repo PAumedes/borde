@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { isValidHexColor, normalizeHexColor } from "../engine/color";
-import { FRAME_STYLES } from "../engine/frames";
+import { FRAME_STYLES, getFrameStyleDef } from "../engine/frames";
+import { HexColorField } from "./HexColorField";
 import { BACKGROUND_SWATCHES } from "../engine/layout";
 import type {
   ComputedLayout,
@@ -100,46 +99,9 @@ export function FrameTab({
   t,
 }: FrameTabProps) {
   const { passePartout, frame } = config;
-  const [bgDraft, setBgDraft] = useState(config.backgroundColor);
-  const [bgInvalid, setBgInvalid] = useState(false);
-  const [keylineDraft, setKeylineDraft] = useState(passePartout.keylineColor);
-  const [keylineInvalid, setKeylineInvalid] = useState(false);
-
-  useEffect(() => {
-    setBgDraft(config.backgroundColor);
-    setBgInvalid(false);
-  }, [config.backgroundColor]);
-
-  useEffect(() => {
-    setKeylineDraft(passePartout.keylineColor);
-    setKeylineInvalid(false);
-  }, [passePartout.keylineColor]);
-
-  const handleBgDraftChange = (raw: string) => {
-    setBgDraft(raw);
-    if (isValidHexColor(raw)) {
-      setBgInvalid(false);
-      onChangeBackground(normalizeHexColor(raw, config.backgroundColor));
-    } else {
-      setBgInvalid(true);
-    }
-  };
-
-  const handleKeylineDraftChange = (raw: string) => {
-    setKeylineDraft(raw);
-    if (isValidHexColor(raw)) {
-      setKeylineInvalid(false);
-      onPatchPassePartout({
-        keylineColor: normalizeHexColor(raw, passePartout.keylineColor),
-      });
-    } else {
-      setKeylineInvalid(true);
-    }
-  };
-
-  const isInstantFrame = frame.style !== "gallery";
-  const isFilmStrip =
-    frame.style === "film-35mm" || frame.style === "film-70mm";
+  const styleDef = getFrameStyleDef(frame.style);
+  const isPaperCard = styleDef.family === "paper-card";
+  const isNonGallery = styleDef.family !== "gallery";
 
   return (
     <>
@@ -164,19 +126,21 @@ export function FrameTab({
           })}
         </div>
 
-        {isInstantFrame && !isFilmStrip && (
+        {isPaperCard && (
           <>
-            <label className="field">
-              <span>{t("frame.caption")}</span>
-              <input
-                type="text"
-                className="text-input"
-                maxLength={48}
-                placeholder={t("frame.captionPlaceholder")}
-                value={frame.caption}
-                onChange={(e) => onPatchFrame({ caption: e.target.value })}
-              />
-            </label>
+            {!inUxp && (
+              <label className="field">
+                <span>{t("frame.caption")}</span>
+                <input
+                  type="text"
+                  className="text-input"
+                  maxLength={48}
+                  placeholder={t("frame.captionPlaceholder")}
+                  value={frame.caption}
+                  onChange={(e) => onPatchFrame({ caption: e.target.value })}
+                />
+              </label>
+            )}
 
             <label className="checkbox-row">
               <input
@@ -189,17 +153,23 @@ export function FrameTab({
               {t("frame.rotate")}
             </label>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={frame.showShadow}
-                onChange={(e) =>
-                  onPatchFrame({ showShadow: e.target.checked })
-                }
-              />
-              {t("frame.cardShadow")}
-            </label>
+            {!inUxp && (
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={frame.showShadow}
+                  onChange={(e) =>
+                    onPatchFrame({ showShadow: e.target.checked })
+                  }
+                />
+                {t("frame.cardShadow")}
+              </label>
+            )}
           </>
+        )}
+
+        {inUxp && isNonGallery && (
+          <p className="hint-text">{t("frame.psSimplifiedNote")}</p>
         )}
       </div>
 
@@ -305,23 +275,12 @@ export function FrameTab({
           )}
         </div>
 
-        <label className="field">
-          <span>{t("frame.hex")}</span>
-          <input
-            type="text"
-            className="text-input"
-            value={bgDraft}
-            aria-invalid={bgInvalid}
-            onChange={(e) => handleBgDraftChange(e.target.value)}
-            onBlur={() => {
-              if (bgInvalid) {
-                setBgDraft(config.backgroundColor);
-                setBgInvalid(false);
-              }
-            }}
-          />
-        </label>
-        {bgInvalid && <p className="hint-text">{t("frame.invalidHex")}</p>}
+        <HexColorField
+          value={config.backgroundColor}
+          label={t("frame.hex")}
+          invalidMessage={t("frame.invalidHex")}
+          onChange={onChangeBackground}
+        />
       </div>
 
       <div className="section">
@@ -344,40 +303,27 @@ export function FrameTab({
         </label>
 
         {passePartout.keylinePx > 0 && (
-          <>
-            <div className="swatch-row">
-              {!inUxp && (
-                <input
-                  type="color"
-                  className="color-input"
-                  value={passePartout.keylineColor}
-                  aria-label={t("frame.keyline")}
-                  onChange={(e) =>
-                    onPatchPassePartout({
-                      keylineColor: e.target.value.toUpperCase(),
-                    })
-                  }
-                />
-              )}
+          <div className="swatch-row">
+            {!inUxp && (
               <input
-                type="text"
-                className="text-input"
-                value={keylineDraft}
-                aria-label={t("frame.hex")}
-                aria-invalid={keylineInvalid}
-                onChange={(e) => handleKeylineDraftChange(e.target.value)}
-                onBlur={() => {
-                  if (keylineInvalid) {
-                    setKeylineDraft(passePartout.keylineColor);
-                    setKeylineInvalid(false);
-                  }
-                }}
+                type="color"
+                className="color-input"
+                value={passePartout.keylineColor}
+                aria-label={t("frame.keyline")}
+                onChange={(e) =>
+                  onPatchPassePartout({
+                    keylineColor: e.target.value.toUpperCase(),
+                  })
+                }
               />
-            </div>
-            {keylineInvalid && (
-              <p className="hint-text">{t("frame.invalidHex")}</p>
             )}
-          </>
+            <HexColorField
+              value={passePartout.keylineColor}
+              ariaLabel={t("frame.hex")}
+              invalidMessage={t("frame.invalidHex")}
+              onChange={(hex) => onPatchPassePartout({ keylineColor: hex })}
+            />
+          </div>
         )}
       </div>
     </>

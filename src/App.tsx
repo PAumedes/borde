@@ -13,6 +13,11 @@ import { HelpModal } from "./components/HelpModal";
 import { LayoutTab } from "./components/LayoutTab";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import {
+  assignImportedPhotos,
+  reconcilePaneAssignments,
+  resolvePaneSourceId,
+} from "./engine/assignments";
+import {
   downloadLayoutAsJpeg,
   sampleMutedColorFromImage,
 } from "./engine/canvasRenderer";
@@ -55,29 +60,6 @@ function detectInitialLocale(): Locale {
   return "en";
 }
 
-function assignImportedPhotos(
-  prev: LayoutConfig,
-  newAssets: PhotoAsset[],
-  selectedPane: number,
-  paneCount: number
-): LayoutConfig {
-  if (newAssets.length === 0) return prev;
-  const nextPanes = [...prev.panes];
-  if (prev.sourceMode === "single") {
-    nextPanes[0] = { ...nextPanes[0], photoId: newAssets[0].id };
-    return { ...prev, panes: nextPanes };
-  }
-
-  const visibleCount = Math.max(1, Math.min(paneCount, nextPanes.length));
-  const startIdx = selectedPane < visibleCount ? selectedPane : 0;
-  const assignCount = Math.min(newAssets.length, visibleCount);
-  for (let i = 0; i < assignCount; i++) {
-    const targetIdx = (startIdx + i) % visibleCount;
-    nextPanes[targetIdx] = { ...nextPanes[targetIdx], photoId: newAssets[i].id };
-  }
-  return { ...prev, panes: nextPanes };
-}
-
 export function App() {
   const inUxp = useMemo(() => isUxpEnvironment(), []);
 
@@ -86,6 +68,9 @@ export function App() {
   const [photos, setPhotos] = useState<PhotoAsset[]>([]);
   const [loadedImages, setLoadedImages] = useState<Map<string, HTMLImageElement>>(
     () => new Map()
+  );
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(
+    () => new Set()
   );
   const [activeTab, setActiveTab] = useState<PanelTab>("layout");
   const [selectedPane, setSelectedPane] = useState<number>(0);
@@ -165,7 +150,11 @@ export function App() {
         }
       };
       img.onerror = () => {
-        startedDecodeIdsRef.current.delete(asset.id);
+        setFailedImageIds((prev) => {
+          const next = new Set(prev);
+          next.add(asset.id);
+          return next;
+        });
       };
       img.src = asset.previewUrl;
     });
@@ -236,14 +225,20 @@ export function App() {
         width: 1080,
         height: 1080,
         previewUrl: url,
-        ownsObjectUrl: true,
       };
     });
 
     setPhotos((prev) => [...newAssets, ...prev]);
-    setConfig((prev) =>
-      assignImportedPhotos(prev, newAssets, selectedPane, templateDef.paneCount)
-    );
+    setConfig((prev) => ({
+      ...prev,
+      panes: assignImportedPhotos(
+        prev.panes,
+        newAssets,
+        prev.sourceMode,
+        selectedPane,
+        templateDef.paneCount
+      ),
+    }));
     setStatusMessage(t("status.loadedPhotos", { count: newAssets.length }));
     e.target.value = "";
   };
@@ -252,15 +247,29 @@ export function App() {
     const picked = await pickUxpLocalPhotos();
     if (picked.length === 0) return;
     setPhotos((prev) => [...picked, ...prev]);
-    setConfig((prev) =>
-      assignImportedPhotos(prev, picked, selectedPane, templateDef.paneCount)
-    );
+    setConfig((prev) => ({
+      ...prev,
+      panes: assignImportedPhotos(
+        prev.panes,
+        picked,
+        prev.sourceMode,
+        selectedPane,
+        templateDef.paneCount
+      ),
+    }));
     setStatusMessage(t("status.addedFiles", { count: picked.length }));
   };
 
   const handleRefreshPsDocs = () => {
     const docs = listOpenPhotoshopDocuments();
-    setPhotos((prev) => [...docs, ...prev.filter((p) => p.psDocumentId == null)]);
+    setPhotos((prev) => {
+      const nextPhotos = [...docs, ...prev.filter((p) => p.psDocumentId == null)];
+      setConfig((cfg) => ({
+        ...cfg,
+        panes: reconcilePaneAssignments(cfg.panes, nextPhotos),
+      }));
+      return nextPhotos;
+    });
     setStatusMessage(t("status.foundDocs", { count: docs.length }));
   };
 
@@ -275,10 +284,11 @@ export function App() {
   };
 
   const handleEyedropper = () => {
-    const activePhotoId =
-      config.sourceMode === "single"
-        ? config.panes[0]?.photoId
-        : config.panes[selectedPane]?.photoId;
+    const activePhotoId = resolvePaneSourceId(
+      config.panes,
+      selectedPane,
+      config.sourceMode
+    );
     const img = activePhotoId ? loadedImages.get(activePhotoId) : undefined;
     if (!img) {
       setStatusMessage(t("status.needPreviewImage"));
@@ -292,11 +302,8 @@ export function App() {
   const hasPendingAssignedBrowserImages = (): boolean => {
     const visibleCount = templateDef.paneCount;
     for (let i = 0; i < visibleCount; i++) {
-      const sourceId =
-        config.sourceMode === "single"
-          ? config.panes[0]?.photoId
-          : config.panes[i]?.photoId;
-      if (sourceId && !loadedImages.has(sourceId)) {
+      const sourceId = resolvePaneSourceId(config.panes, i, config.sourceMode);
+      if (sourceId && !loadedImages.has(sourceId) && !failedImageIds.has(sourceId)) {
         return true;
       }
     }
@@ -339,7 +346,7 @@ export function App() {
           );
         }
       } else {
-        const filename = downloadLayoutAsJpeg(config, loadedImages);
+        const filename = await downloadLayoutAsJpeg(config, loadedImages);
         setStatusMessage(t("status.downloaded", { filename }));
       }
     } catch (err) {

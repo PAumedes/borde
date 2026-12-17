@@ -54,9 +54,7 @@ export interface FrameConfig {
   caption: string;
   /** Subtle drop shadow under instant cards */
   showShadow: boolean;
-  /** Analog patina: paper fiber texture, subtle scratches, dust & emulsion sheen (0 - 100) */
-  patina: number;
-  /** Rotate instant/film frame orientation 90° (e.g., portrait vs landscape Instax Wide) */
+  /** Rotate instant paper-card frame orientation 90° (e.g., portrait vs landscape Instax Wide) */
   rotated: boolean;
 }
 
@@ -150,8 +148,6 @@ export interface PhotoAsset {
   height: number;
   /** Browser object URL or data URL for preview */
   previewUrl: string;
-  /** Whether previewUrl is a blob: URL owned by the app that must be revoked */
-  ownsObjectUrl?: boolean;
   /** Optional Photoshop document ID when running inside UXP */
   psDocumentId?: number;
   /** Optional native file path */

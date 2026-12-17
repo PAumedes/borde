@@ -1,9 +1,34 @@
 (function () {
+  var STORAGE_KEY = "borde-lang";
+
+  function readSavedLang() {
+    try {
+      return (
+        window.localStorage.getItem(STORAGE_KEY) ||
+        window.localStorage.getItem("ig-frame-studio-lang")
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveLang(lang) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch (e) {
+      // Ignore when storage is blocked in private/sandboxed frames
+    }
+  }
+
   function getInitialLang() {
-    var params = new URLSearchParams(window.location.search);
-    var q = params.get("lang");
-    if (q === "en" || q === "es") return q;
-    var saved = window.localStorage.getItem("ig-frame-studio-lang");
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var q = params.get("lang");
+      if (q === "en" || q === "es") return q;
+    } catch (e) {
+      // Ignore restricted location access
+    }
+    var saved = readSavedLang();
     if (saved === "en" || saved === "es") return saved;
     return (navigator.language || "en").toLowerCase().startsWith("es")
       ? "es"
@@ -12,7 +37,7 @@
 
   function applyLang(lang) {
     document.documentElement.lang = lang;
-    window.localStorage.setItem("ig-frame-studio-lang", lang);
+    saveLang(lang);
 
     document.querySelectorAll("[data-en][data-es]").forEach(function (el) {
       el.innerHTML = el.getAttribute("data-" + lang);

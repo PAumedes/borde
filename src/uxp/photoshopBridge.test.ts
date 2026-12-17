@@ -260,4 +260,57 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
     expect(result.outcome).toBe("cancelled");
     expect(state.calls).toHaveLength(0);
   });
+
+  it("rejects stale photo assignments before opening Save dialog or creating a document", async () => {
+    const state: MockState = {
+      docs: [],
+      activeDoc: null,
+      calls: [],
+      nextDocId: 1,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.panes[0].photoId = "ps-doc-closed-999";
+
+    await expect(runPhotoshopBuild(cfg, [])).rejects.toThrow(
+      /no longer available/i
+    );
+    expect(state.calls).toHaveLength(0);
+  });
+
+  it("creates an editable frame card layer and aperture mask for instant styles in Photoshop", async () => {
+    const state: MockState = {
+      docs: [{ id: 10, title: "portrait.psd", width: 2000, height: 2500 }],
+      activeDoc: { id: 10, title: "portrait.psd", width: 2000, height: 2500 },
+      calls: [],
+      nextDocId: 11,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.frame.style = "polaroid-600";
+    cfg.panes[0].photoId = "ps-doc-10";
+
+    const asset: PhotoAsset = {
+      id: "ps-doc-10",
+      name: "portrait.psd",
+      width: 2000,
+      height: 2500,
+      previewUrl: "",
+      psDocumentId: 10,
+    };
+
+    const result = await runPhotoshopBuild(cfg, [asset]);
+    expect(result.outcome).toBe("created-psd");
+    expect(
+      state.calls.some(
+        (c) =>
+          c._obj === "make" &&
+          JSON.stringify(c.using ?? "").includes("Frame 1 · polaroid-600")
+      )
+    ).toBe(true);
+  });
 });

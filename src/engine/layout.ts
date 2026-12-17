@@ -200,7 +200,6 @@ export function createDefaultConfig(): LayoutConfig {
       style: "gallery",
       caption: "",
       showShadow: true,
-      patina: 45,
       rotated: false,
     },
     grain: {
@@ -312,20 +311,64 @@ function capAxisGutter(
   return clamp(requestedGutter, 0, maxGutter);
 }
 
+type Axis = "x" | "y";
+
+function splitAxisTwo(
+  bounds: Rect,
+  axis: Axis,
+  gutter: number,
+  ratio: number
+): [Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const total = axis === "x" ? width : height;
+  const effGutter = capAxisGutter(total, gutter, 2);
+  const avail = Math.max(2, total - effGutter);
+  const first = clamp(Math.round(avail * ratio), 1, avail - 1);
+  const second = avail - first;
+  if (axis === "x") {
+    return [
+      { x, y, width: first, height },
+      { x: x + first + effGutter, y, width: second, height },
+    ];
+  }
+  return [
+    { x, y, width, height: first },
+    { x, y: y + first + effGutter, width, height: second },
+  ];
+}
+
+function splitAxisThree(
+  bounds: Rect,
+  axis: Axis,
+  gutter: number
+): [Rect, Rect, Rect] {
+  const { x, y, width, height } = bounds;
+  const total = axis === "x" ? width : height;
+  const effGutter = capAxisGutter(total, gutter, 3);
+  const avail = Math.max(3, total - effGutter * 2);
+  const s1 = Math.floor(avail / 3);
+  const s2 = Math.floor(avail / 3);
+  const s3 = avail - s1 - s2;
+  if (axis === "x") {
+    return [
+      { x, y, width: s1, height },
+      { x: x + s1 + effGutter, y, width: s2, height },
+      { x: x + s1 + s2 + effGutter * 2, y, width: s3, height },
+    ];
+  }
+  return [
+    { x, y, width, height: s1 },
+    { x, y: y + s1 + effGutter, width, height: s2 },
+    { x, y: y + s1 + s2 + effGutter * 2, width, height: s3 },
+  ];
+}
+
 function splitTwoHorizontal(
   bounds: Rect,
   gutter: number,
   ratio: number
 ): [Rect, Rect] {
-  const { x, y, width, height } = bounds;
-  const effGutter = capAxisGutter(width, gutter, 2);
-  const availW = Math.max(2, width - effGutter);
-  const leftW = clamp(Math.round(availW * ratio), 1, availW - 1);
-  const rightW = availW - leftW;
-  return [
-    { x, y, width: leftW, height },
-    { x: x + leftW + effGutter, y, width: rightW, height },
-  ];
+  return splitAxisTwo(bounds, "x", gutter, ratio);
 }
 
 function splitTwoVertical(
@@ -333,43 +376,15 @@ function splitTwoVertical(
   gutter: number,
   ratio: number
 ): [Rect, Rect] {
-  const { x, y, width, height } = bounds;
-  const effGutter = capAxisGutter(height, gutter, 2);
-  const availH = Math.max(2, height - effGutter);
-  const topH = clamp(Math.round(availH * ratio), 1, availH - 1);
-  const bottomH = availH - topH;
-  return [
-    { x, y, width, height: topH },
-    { x, y: y + topH + effGutter, width, height: bottomH },
-  ];
+  return splitAxisTwo(bounds, "y", gutter, ratio);
 }
 
 function splitThreeHorizontal(bounds: Rect, gutter: number): [Rect, Rect, Rect] {
-  const { x, y, width, height } = bounds;
-  const effGutter = capAxisGutter(width, gutter, 3);
-  const availW = Math.max(3, width - effGutter * 2);
-  const col1 = Math.floor(availW / 3);
-  const col2 = Math.floor(availW / 3);
-  const col3 = availW - col1 - col2;
-  return [
-    { x, y, width: col1, height },
-    { x: x + col1 + effGutter, y, width: col2, height },
-    { x: x + col1 + col2 + effGutter * 2, y, width: col3, height },
-  ];
+  return splitAxisThree(bounds, "x", gutter);
 }
 
 function splitThreeVertical(bounds: Rect, gutter: number): [Rect, Rect, Rect] {
-  const { x, y, width, height } = bounds;
-  const effGutter = capAxisGutter(height, gutter, 3);
-  const availH = Math.max(3, height - effGutter * 2);
-  const row1 = Math.floor(availH / 3);
-  const row2 = Math.floor(availH / 3);
-  const row3 = availH - row1 - row2;
-  return [
-    { x, y, width, height: row1 },
-    { x, y: y + row1 + effGutter, width, height: row2 },
-    { x, y: y + row1 + row2 + effGutter * 2, width, height: row3 },
-  ];
+  return splitAxisThree(bounds, "y", gutter);
 }
 
 function computeTemplatePanes(

@@ -5,6 +5,7 @@ import {
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import { renderLayoutToCanvas } from "../engine/canvasRenderer";
+import { computePaneFrameGeometry } from "../engine/frames";
 import { clamp, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
 import type { ComputedLayout, LayoutConfig, PaneState } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
@@ -62,13 +63,22 @@ export function PreviewCanvas({
     const normX = ((clientX - rect.left) / rect.width) * layout.canvasWidth;
     const normY = ((clientY - rect.top) / rect.height) * layout.canvasHeight;
 
+    const fullWidthSpan =
+      layout.panes.length === 1 ? layout.canvasWidth : undefined;
+
     for (let i = 0; i < layout.panes.length; i++) {
-      const p = layout.panes[i];
+      const geom = computePaneFrameGeometry(
+        layout.panes[i],
+        config.frame.style,
+        config.frame.rotated,
+        fullWidthSpan
+      );
+      const hit = geom.cardRect;
       if (
-        normX >= p.x &&
-        normX <= p.x + p.width &&
-        normY >= p.y &&
-        normY <= p.y + p.height
+        normX >= hit.x &&
+        normX <= hit.x + hit.width &&
+        normY >= hit.y &&
+        normY <= hit.y + hit.height
       ) {
         return i;
       }
