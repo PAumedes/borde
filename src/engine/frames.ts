@@ -124,7 +124,7 @@ export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
         cornerRadiusRatio: 0,
         paperColor: "#0B0907",
         captionColor: "#F0B67A",
-        hasDropShadow: true,
+        hasDropShadow: false,
         hasInnerShadow: false,
       },
       {
@@ -138,7 +138,7 @@ export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
         cornerRadiusRatio: 0,
         paperColor: "#0A0908",
         captionColor: "#F0B67A",
-        hasDropShadow: true,
+        hasDropShadow: false,
         hasInnerShadow: false,
       },
     ] satisfies FrameStyleDefinition[]

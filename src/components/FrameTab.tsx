@@ -164,34 +164,30 @@ export function FrameTab({
           })}
         </div>
 
-        {isInstantFrame && (
+        {isInstantFrame && !isFilmStrip && (
           <>
-            {!isFilmStrip && (
-              <label className="field">
-                <span>{t("frame.caption")}</span>
-                <input
-                  type="text"
-                  className="text-input"
-                  maxLength={48}
-                  placeholder={t("frame.captionPlaceholder")}
-                  value={frame.caption}
-                  onChange={(e) => onPatchFrame({ caption: e.target.value })}
-                />
-              </label>
-            )}
+            <label className="field">
+              <span>{t("frame.caption")}</span>
+              <input
+                type="text"
+                className="text-input"
+                maxLength={48}
+                placeholder={t("frame.captionPlaceholder")}
+                value={frame.caption}
+                onChange={(e) => onPatchFrame({ caption: e.target.value })}
+              />
+            </label>
 
-            {!isFilmStrip && (
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={frame.rotated}
-                  onChange={(e) =>
-                    onPatchFrame({ rotated: e.target.checked })
-                  }
-                />
-                {t("frame.rotate")}
-              </label>
-            )}
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={frame.rotated}
+                onChange={(e) =>
+                  onPatchFrame({ rotated: e.target.checked })
+                }
+              />
+              {t("frame.rotate")}
+            </label>
 
             <label className="checkbox-row">
               <input

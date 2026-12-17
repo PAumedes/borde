@@ -63,6 +63,8 @@ describe("instant & film photo frame geometry", () => {
     expect(film35.cardRect.x).toBe(0);
     expect(film35.cardRect.width).toBe(1080);
     expect(film70.cardRect.width).toBe(1080);
+    expect(film35.hasDropShadow).toBe(false);
+    expect(film70.hasDropShadow).toBe(false);
     expect(film35.sprockets).toHaveLength(18);
     expect(film70.sprockets).toHaveLength(28);
     expect(film70.photoRect.width / film70.photoRect.height).toBeGreaterThan(

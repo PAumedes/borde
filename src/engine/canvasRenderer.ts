@@ -112,7 +112,7 @@ function createPaperTextureTile(seed: number): HTMLCanvasElement {
 function drawFilmStripBackdrop(
   ctx: CanvasRenderingContext2D,
   geom: PaneFrameGeometry,
-  showShadow: boolean,
+  _showShadow: boolean,
   patina: number,
   paneIndex: number,
   renderScale: number
@@ -322,16 +322,8 @@ function drawFilmStripBackdrop(
     octx.restore();
   }
 
-  // Composite punched film strip onto main canvas with soft studio shadow
-  if (typeof ctx.save === "function") ctx.save();
-  if (showShadow) {
-    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
-    ctx.shadowBlur = Math.max(8, 22 * renderScale);
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.max(2, 8 * renderScale);
-  }
+  // Composite flat punched film strip cleanly onto main canvas (no floating card shadow)
   ctx.drawImage(off, card.x - pad, card.y - pad);
-  if (typeof ctx.restore === "function") ctx.restore();
 }
 
 function drawInstantFrameBackdrop(
