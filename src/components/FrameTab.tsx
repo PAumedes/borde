@@ -166,23 +166,6 @@ export function FrameTab({
 
         {isInstantFrame && (
           <>
-            <label className="slider-row">
-              <div className="slider-meta">
-                <span>{t("frame.patina")}</span>
-                <span className="slider-value">{frame.patina}%</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={frame.patina}
-                onChange={(e) =>
-                  onPatchFrame({ patina: Number(e.target.value) })
-                }
-              />
-            </label>
-
             {!isFilmStrip && (
               <label className="field">
                 <span>{t("frame.caption")}</span>
