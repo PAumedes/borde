@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeImagePlacement,
+  computeLayout,
+  createDefaultConfig,
+  resolveCanvasDimensions,
+} from "./layout";
+
+describe("resolveCanvasDimensions", () => {
+  it("resolves standard Instagram presets at 1x and 2x", () => {
+    const cfg = createDefaultConfig();
+    expect(resolveCanvasDimensions({ ...cfg, aspectRatio: "4:5", scale: 1 })).toEqual({
+      width: 1080,
+      height: 1350,
+    });
+    expect(resolveCanvasDimensions({ ...cfg, aspectRatio: "9:16", scale: 2 })).toEqual({
+      width: 2160,
+      height: 3840,
+    });
+    expect(resolveCanvasDimensions({ ...cfg, aspectRatio: "3:4", scale: 1 })).toEqual({
+      width: 1080,
+      height: 1440,
+    });
+  });
+
+  it("resolves custom dimensions safely", () => {
+    const cfg = createDefaultConfig();
+    expect(
+      resolveCanvasDimensions({
+        ...cfg,
+        aspectRatio: "custom",
+        customWidth: 1600,
+        customHeight: 1200,
+        scale: 1,
+      })
+    ).toEqual({ width: 1600, height: 1200 });
+  });
+});
+
+describe("computeLayout", () => {
+  it("applies uniform passe-partout and gallery bottom offset", () => {
+    const cfg = createDefaultConfig();
+    cfg.aspectRatio = "4:5";
+    cfg.passePartout.marginPercent = 10;
+    cfg.passePartout.galleryOffsetPercent = 5;
+
+    const layout = computeLayout(cfg);
+    // short side of 1080x1350 is 1080 -> 10% = 108, +5% = 54
+    expect(layout.margins).toEqual({
+      top: 108,
+      right: 108,
+      bottom: 162,
+      left: 108,
+    });
+    expect(layout.innerBounds).toEqual({
+      x: 108,
+      y: 108,
+      width: 864,
+      height: 1080,
+    });
+    expect(layout.panes).toHaveLength(1);
+    expect(layout.panes[0]).toEqual(layout.innerBounds);
+  });
+
+  it("splits diptych-col with gutter and custom split ratio without pixel drift", () => {
+    const cfg = createDefaultConfig();
+    cfg.template = "diptych-col";
+    cfg.splitRatio = 0.6;
+    cfg.passePartout.marginPercent = 0;
+    cfg.passePartout.gutterPx = 20;
+
+    const layout = computeLayout(cfg);
+    expect(layout.panes).toHaveLength(2);
+    const [left, right] = layout.panes;
+    expect(left.width + layout.gutterPx + right.width).toBe(1080);
+    expect(right.x).toBe(left.x + left.width + layout.gutterPx);
+    expect(left.width).toBe(Math.round((1080 - 20) * 0.6));
+  });
+
+  it("computes all triptych templates with exact coverage of innerBounds", () => {
+    const triptychIds = [
+      "triptych-col",
+      "triptych-row",
+      "triptych-feature-left",
+      "triptych-feature-top",
+    ] as const;
+
+    for (const template of triptychIds) {
+      const cfg = createDefaultConfig();
+      cfg.template = template;
+      cfg.passePartout.marginPercent = 5;
+      cfg.passePartout.gutterPx = 16;
+
+      const layout = computeLayout(cfg);
+      expect(layout.panes).toHaveLength(3);
+      for (const pane of layout.panes) {
+        expect(pane.width).toBeGreaterThan(0);
+        expect(pane.height).toBeGreaterThan(0);
+        expect(pane.x).toBeGreaterThanOrEqual(layout.innerBounds.x);
+        expect(pane.y).toBeGreaterThanOrEqual(layout.innerBounds.y);
+        expect(pane.x + pane.width).toBeLessThanOrEqual(
+          layout.innerBounds.x + layout.innerBounds.width
+        );
+        expect(pane.y + pane.height).toBeLessThanOrEqual(
+          layout.innerBounds.y + layout.innerBounds.height
+        );
+      }
+    }
+  });
+});
+
+describe("computeImagePlacement", () => {
+  it("covers the pane completely with no gaps even at extreme pan", () => {
+    const pane = { x: 100, y: 100, width: 400, height: 500 };
+    const placement = computeImagePlacement(pane, 3000, 2000, "cover", 1.5, 1, -1);
+
+    expect(placement.drawRect.x).toBeLessThanOrEqual(pane.x);
+    expect(placement.drawRect.y).toBeLessThanOrEqual(pane.y);
+    expect(placement.drawRect.x + placement.drawRect.width).toBeGreaterThanOrEqual(
+      pane.x + pane.width - 0.001
+    );
+    expect(placement.drawRect.y + placement.drawRect.height).toBeGreaterThanOrEqual(
+      pane.y + pane.height - 0.001
+    );
+  });
+
+  it("fits the full image inside the pane in contain mode at 1x zoom", () => {
+    const pane = { x: 0, y: 0, width: 400, height: 400 };
+    const placement = computeImagePlacement(pane, 1600, 800, "contain", 1, 0, 0);
+
+    expect(placement.drawRect.width).toBeCloseTo(400);
+    expect(placement.drawRect.height).toBeCloseTo(200);
+    expect(placement.drawRect.y).toBeCloseTo(100);
+  });
+});
