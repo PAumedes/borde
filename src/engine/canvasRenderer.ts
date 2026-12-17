@@ -1,4 +1,5 @@
 import { normalizeHexColor } from "./color";
+import { computePaneFrameGeometry, type PaneFrameGeometry } from "./frames";
 import { computeCanvasGrainParams } from "./grain";
 import { computeImagePlacement, computeLayout } from "./layout";
 import type { GrainConfig, LayoutConfig, Rect } from "./types";
@@ -40,6 +41,127 @@ function intersectRects(a: Rect, b: Rect): Rect | null {
   const y2 = Math.min(a.y + a.height, b.y + b.height);
   if (x2 <= x1 || y2 <= y1) return null;
   return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}
+
+function scaleRect(r: Rect, scale: number): Rect {
+  return {
+    x: r.x * scale,
+    y: r.y * scale,
+    width: r.width * scale,
+    height: r.height * scale,
+  };
+}
+
+function traceRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  r: Rect,
+  radius: number
+) {
+  const rad = Math.min(radius, r.width / 2, r.height / 2);
+  ctx.beginPath();
+  if (rad <= 0.5) {
+    ctx.rect(r.x, r.y, r.width, r.height);
+    return;
+  }
+  ctx.moveTo(r.x + rad, r.y);
+  ctx.lineTo(r.x + r.width - rad, r.y);
+  ctx.quadraticCurveTo(r.x + r.width, r.y, r.x + r.width, r.y + rad);
+  ctx.lineTo(r.x + r.width, r.y + r.height - rad);
+  ctx.quadraticCurveTo(
+    r.x + r.width,
+    r.y + r.height,
+    r.x + r.width - rad,
+    r.y + r.height
+  );
+  ctx.lineTo(r.x + rad, r.y + r.height);
+  ctx.quadraticCurveTo(r.x, r.y + r.height, r.x, r.y + r.height - rad);
+  ctx.lineTo(r.x, r.y + rad);
+  ctx.quadraticCurveTo(r.x, r.y, r.x + rad, r.y);
+  ctx.closePath();
+}
+
+function drawInstantFrameBackdrop(
+  ctx: CanvasRenderingContext2D,
+  geom: PaneFrameGeometry,
+  showShadow: boolean,
+  renderScale: number
+) {
+  if (geom.styleId === "gallery") return;
+  const card = scaleRect(geom.cardRect, renderScale);
+  const radius = geom.cornerRadiusPx * renderScale;
+
+  if (typeof ctx.save === "function") ctx.save();
+  if (showShadow && geom.hasDropShadow) {
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = Math.max(6, 26 * renderScale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(2, 10 * renderScale);
+  }
+
+  traceRoundedRect(ctx, card, radius);
+  ctx.fillStyle = geom.paperColor;
+  ctx.fill();
+
+  // Crisp subtle paper edge hairline so white instant cards remain distinct on white canvases
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.strokeStyle =
+    geom.styleId === "film-35mm"
+      ? "rgba(255, 255, 255, 0.08)"
+      : "rgba(0, 0, 0, 0.07)";
+  ctx.lineWidth = Math.max(1, renderScale);
+  ctx.stroke();
+
+  // 35mm film sprocket holes
+  if (geom.sprockets.length > 0) {
+    ctx.fillStyle = "#2b2b2b";
+    for (const hole of geom.sprockets) {
+      const sh = scaleRect(hole, renderScale);
+      traceRoundedRect(ctx, sh, Math.max(1, 2.5 * renderScale));
+      ctx.fill();
+    }
+  }
+  if (typeof ctx.restore === "function") ctx.restore();
+}
+
+function drawInstantFrameOverlay(
+  ctx: CanvasRenderingContext2D,
+  geom: PaneFrameGeometry,
+  caption: string,
+  renderScale: number
+) {
+  if (geom.styleId === "gallery") return;
+  const photo = scaleRect(geom.photoRect, renderScale);
+
+  if (typeof ctx.save === "function") ctx.save();
+  if (geom.hasInnerShadow) {
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
+    ctx.lineWidth = Math.max(1, 1.5 * renderScale);
+    ctx.strokeRect(
+      photo.x + 0.5,
+      photo.y + 0.5,
+      Math.max(1, photo.width - 1),
+      Math.max(1, photo.height - 1)
+    );
+  }
+
+  const trimmed = caption.trim();
+  if (trimmed && geom.chinRect && typeof ctx.fillText === "function") {
+    const chin = scaleRect(geom.chinRect, renderScale);
+    const fontSize = Math.max(9, Math.round(chin.height * 0.24));
+    ctx.fillStyle = geom.captionColor;
+    ctx.font = `500 ${fontSize}px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      trimmed,
+      chin.x + chin.width / 2,
+      chin.y + chin.height * 0.52,
+      chin.width * 0.92
+    );
+  }
+  if (typeof ctx.restore === "function") ctx.restore();
 }
 
 function drawFilmGrain(
@@ -109,8 +231,8 @@ function drawFilmGrain(
 
 function drawPaneContent(
   ctx: CanvasRenderingContext2D,
-  pane: Rect,
-  scaledPane: Rect,
+  photoRect: Rect,
+  scaledPhotoRect: Rect,
   img: HTMLImageElement | undefined,
   paneIndex: number,
   config: LayoutConfig,
@@ -122,7 +244,12 @@ function drawPaneContent(
   if (typeof ctx.save === "function") ctx.save();
   if (typeof ctx.clip === "function") {
     ctx.beginPath();
-    ctx.rect(scaledPane.x, scaledPane.y, scaledPane.width, scaledPane.height);
+    ctx.rect(
+      scaledPhotoRect.x,
+      scaledPhotoRect.y,
+      scaledPhotoRect.width,
+      scaledPhotoRect.height
+    );
     ctx.clip();
   }
 
@@ -130,7 +257,7 @@ function drawPaneContent(
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
     const placement = computeImagePlacement(
-      pane,
+      photoRect,
       img.naturalWidth,
       img.naturalHeight,
       paneState.fitMode,
@@ -153,14 +280,14 @@ function drawPaneContent(
       scaledDraw.width,
       scaledDraw.height
     );
-    drawnPhotoRect = intersectRects(scaledPane, scaledDraw);
+    drawnPhotoRect = intersectRects(scaledPhotoRect, scaledDraw);
   } else if (!hidePlaceholders) {
     ctx.fillStyle = PLACEHOLDER_BG;
     ctx.fillRect(
-      scaledPane.x,
-      scaledPane.y,
-      scaledPane.width,
-      scaledPane.height
+      scaledPhotoRect.x,
+      scaledPhotoRect.y,
+      scaledPhotoRect.width,
+      scaledPhotoRect.height
     );
     if (typeof ctx.fillText === "function") {
       ctx.fillStyle = PLACEHOLDER_TEXT;
@@ -169,8 +296,8 @@ function drawPaneContent(
       ctx.textBaseline = "middle";
       ctx.fillText(
         `${paneIndex + 1}`,
-        scaledPane.x + scaledPane.width / 2,
-        scaledPane.y + scaledPane.height / 2
+        scaledPhotoRect.x + scaledPhotoRect.width / 2,
+        scaledPhotoRect.y + scaledPhotoRect.height / 2
       );
     }
   }
@@ -205,16 +332,19 @@ export function renderLayoutToCanvas(
   ctx.fillStyle = normalizeHexColor(config.backgroundColor, "#FFFFFF");
   ctx.fillRect(0, 0, w, h);
 
-  const scaledPanes: Rect[] = layout.panes.map((p) => ({
-    x: p.x * renderScale,
-    y: p.y * renderScale,
-    width: p.width * renderScale,
-    height: p.height * renderScale,
-  }));
+  const frameStyle = config.frame?.style ?? "gallery";
+  const showShadow = config.frame?.showShadow ?? true;
+  const caption = config.frame?.caption ?? "";
 
+  const frameGeoms = layout.panes.map((pane) =>
+    computePaneFrameGeometry(pane, frameStyle)
+  );
+  const scaledCards = frameGeoms.map((g) => scaleRect(g.cardRect, renderScale));
   const drawnPhotoRects: Rect[] = [];
 
   for (let i = 0; i < layout.panes.length; i++) {
+    const geom = frameGeoms[i];
+    const scaledPhotoRect = scaleRect(geom.photoRect, renderScale);
     const paneState = config.panes[i] ?? config.panes[0];
     const sourceId =
       config.sourceMode === "single"
@@ -222,10 +352,12 @@ export function renderLayoutToCanvas(
         : paneState?.photoId;
     const img = sourceId ? loadedImages.get(sourceId) : undefined;
 
+    drawInstantFrameBackdrop(ctx, geom, showShadow, renderScale);
+
     const photoRect = drawPaneContent(
       ctx,
-      layout.panes[i],
-      scaledPanes[i],
+      geom.photoRect,
+      scaledPhotoRect,
       img,
       i,
       config,
@@ -234,9 +366,10 @@ export function renderLayoutToCanvas(
     );
     if (photoRect) drawnPhotoRects.push(photoRect);
 
+    drawInstantFrameOverlay(ctx, geom, caption, renderScale);
+
     if (layout.keylinePx > 0) {
       const strokeW = Math.max(1, layout.keylinePx * renderScale);
-      const sp = scaledPanes[i];
       if (typeof ctx.save === "function") ctx.save();
       ctx.strokeStyle = normalizeHexColor(
         config.passePartout.keylineColor,
@@ -244,10 +377,10 @@ export function renderLayoutToCanvas(
       );
       ctx.lineWidth = strokeW;
       ctx.strokeRect(
-        sp.x + strokeW / 2,
-        sp.y + strokeW / 2,
-        sp.width - strokeW,
-        sp.height - strokeW
+        scaledPhotoRect.x + strokeW / 2,
+        scaledPhotoRect.y + strokeW / 2,
+        Math.max(1, scaledPhotoRect.width - strokeW),
+        Math.max(1, scaledPhotoRect.height - strokeW)
       );
       if (typeof ctx.restore === "function") ctx.restore();
     }
@@ -267,9 +400,9 @@ export function renderLayoutToCanvas(
   if (
     options.showSelectionOutline &&
     options.selectedPaneIndex != null &&
-    scaledPanes[options.selectedPaneIndex]
+    scaledCards[options.selectedPaneIndex]
   ) {
-    const sel = scaledPanes[options.selectedPaneIndex];
+    const sel = scaledCards[options.selectedPaneIndex];
     if (typeof ctx.save === "function") ctx.save();
     ctx.strokeStyle = SELECTION_OUTLINE_COLOR;
     ctx.lineWidth = 2;
@@ -335,7 +468,7 @@ export function downloadLayoutAsJpeg(
   }
 
   const ratioTag = config.aspectRatio.replace(":", "x");
-  const filename = `${config.exportConfig.fileNamePrefix || "ig-export"}_${ratioTag}_${exportCanvas.width}x${exportCanvas.height}.jpg`;
+  const filename = `${config.exportConfig.fileNamePrefix || "borde-export"}_${ratioTag}_${exportCanvas.width}x${exportCanvas.height}.jpg`;
 
   const link = document.createElement("a");
   link.href = dataUrl;

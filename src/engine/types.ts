@@ -38,6 +38,21 @@ export type SourceMode = "multi" | "single";
 export type FitMode = "cover" | "contain";
 export type GrainTarget = "photos" | "canvas";
 export type ExportMode = "jpeg" | "psd";
+export type FrameStyleId =
+  | "gallery"
+  | "polaroid-600"
+  | "instax-mini"
+  | "instax-square"
+  | "instax-wide"
+  | "film-35mm";
+
+export interface FrameConfig {
+  style: FrameStyleId;
+  /** Optional minimalistic caption printed on instant frame bottom chin */
+  caption: string;
+  /** Subtle drop shadow under instant cards */
+  showShadow: boolean;
+}
 
 export interface PaneState {
   photoId: string | null;
@@ -87,6 +102,7 @@ export interface LayoutConfig {
   sourceMode: SourceMode;
   backgroundColor: string;
   passePartout: PassePartoutConfig;
+  frame: FrameConfig;
   grain: GrainConfig;
   panes: PaneState[];
   exportConfig: ExportConfig;

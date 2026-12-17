@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { isValidHexColor, normalizeHexColor } from "../engine/color";
+import { FRAME_STYLES } from "../engine/frames";
 import { BACKGROUND_SWATCHES } from "../engine/layout";
 import type {
   ComputedLayout,
+  FrameConfig,
+  FrameStyleId,
   LayoutConfig,
   PassePartoutConfig,
 } from "../engine/types";
@@ -13,10 +16,60 @@ interface FrameTabProps {
   layout: ComputedLayout;
   paneCount: number;
   inUxp: boolean;
+  onPatchFrame: (patch: Partial<FrameConfig>) => void;
   onPatchPassePartout: (patch: Partial<PassePartoutConfig>) => void;
   onChangeBackground: (hex: string) => void;
   onEyedropper: () => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+}
+
+function FrameStyleGlyph({ id }: { id: FrameStyleId }) {
+  if (id === "gallery") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="3" y="3" width="22" height="22" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <rect x="7" y="7" width="14" height="14" fill="currentColor" opacity="0.35" />
+      </svg>
+    );
+  }
+  if (id === "polaroid-600") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="4" y="2" width="20" height="24" rx="1.5" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="6.5" y="4.5" width="15" height="14.5" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
+  if (id === "instax-mini") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="6.5" y="2" width="15" height="24" rx="2" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="8.5" y="4.5" width="11" height="14.5" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
+  if (id === "instax-square") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="4" y="2.5" width="20" height="23" rx="2" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="6.5" y="5" width="15" height="14" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
+  if (id === "instax-wide") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="2" y="5" width="24" height="18" rx="1.5" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="4" y="7" width="20" height="11" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+      <rect x="2" y="4" width="24" height="20" rx="1" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="4.5" y="8" width="19" height="12" fill="currentColor" opacity="0.65" />
+    </svg>
+  );
 }
 
 export function FrameTab({
@@ -24,12 +77,13 @@ export function FrameTab({
   layout,
   paneCount,
   inUxp,
+  onPatchFrame,
   onPatchPassePartout,
   onChangeBackground,
   onEyedropper,
   t,
 }: FrameTabProps) {
-  const { passePartout } = config;
+  const { passePartout, frame } = config;
   const [bgDraft, setBgDraft] = useState(config.backgroundColor);
   const [bgInvalid, setBgInvalid] = useState(false);
   const [keylineDraft, setKeylineDraft] = useState(passePartout.keylineColor);
@@ -67,8 +121,58 @@ export function FrameTab({
     }
   };
 
+  const isInstantFrame = frame.style !== "gallery";
+
   return (
     <>
+      <div className="section">
+        <span className="section-title">{t("frame.style")}</span>
+        <div className="template-grid">
+          {FRAME_STYLES.map((style) => {
+            const active = frame.style === style.id;
+            const labelKey = `frame.style.${style.id}` as TranslationKey;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                className={`template-card ${active ? "active" : ""}`}
+                aria-pressed={active}
+                onClick={() => onPatchFrame({ style: style.id })}
+              >
+                <FrameStyleGlyph id={style.id} />
+                <span>{t(labelKey)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {isInstantFrame && (
+          <>
+            <label className="field">
+              <span>{t("frame.caption")}</span>
+              <input
+                type="text"
+                className="text-input"
+                maxLength={48}
+                placeholder={t("frame.captionPlaceholder")}
+                value={frame.caption}
+                onChange={(e) => onPatchFrame({ caption: e.target.value })}
+              />
+            </label>
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={frame.showShadow}
+                onChange={(e) =>
+                  onPatchFrame({ showShadow: e.target.checked })
+                }
+              />
+              {t("frame.cardShadow")}
+            </label>
+          </>
+        )}
+      </div>
+
       <div className="section">
         <span className="section-title">{t("frame.passePartout")}</span>
 

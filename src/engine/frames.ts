@@ -1,0 +1,230 @@
+import type { FrameStyleId, Rect } from "./types";
+
+export interface FrameStyleDefinition {
+  readonly id: FrameStyleId;
+  readonly cardWidthMm: number | null;
+  readonly cardHeightMm: number | null;
+  readonly topRatio: number;
+  readonly sideRatio: number;
+  readonly bottomRatio: number;
+  readonly cornerRadiusRatio: number;
+  readonly paperColor: string;
+  readonly captionColor: string;
+  readonly hasDropShadow: boolean;
+  readonly hasInnerShadow: boolean;
+}
+
+export interface PaneFrameGeometry {
+  styleId: FrameStyleId;
+  cardRect: Rect;
+  photoRect: Rect;
+  chinRect: Rect | null;
+  paperColor: string;
+  captionColor: string;
+  cornerRadiusPx: number;
+  hasDropShadow: boolean;
+  hasInnerShadow: boolean;
+  sprockets: Rect[];
+}
+
+export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
+  (
+    [
+      {
+        id: "gallery",
+        cardWidthMm: null,
+        cardHeightMm: null,
+        topRatio: 0,
+        sideRatio: 0,
+        bottomRatio: 0,
+        cornerRadiusRatio: 0,
+        paperColor: "transparent",
+        captionColor: "#666666",
+        hasDropShadow: false,
+        hasInnerShadow: false,
+      },
+      {
+        id: "polaroid-600",
+        // Classic Polaroid 600: 88.9 × 107.9 mm card, 78.9 × 78.9 mm square image
+        cardWidthMm: 88.9,
+        cardHeightMm: 107.9,
+        topRatio: 5.0 / 107.9,
+        sideRatio: 5.0 / 88.9,
+        bottomRatio: 24.0 / 107.9,
+        cornerRadiusRatio: 0.012,
+        paperColor: "#F7F5F0",
+        captionColor: "#5C5852",
+        hasDropShadow: true,
+        hasInnerShadow: true,
+      },
+      {
+        id: "instax-mini",
+        // Fujifilm Instax Mini: 54 × 86 mm card, 46 × 62 mm portrait image
+        cardWidthMm: 54,
+        cardHeightMm: 86,
+        topRatio: 6 / 86,
+        sideRatio: 4 / 54,
+        bottomRatio: 18 / 86,
+        cornerRadiusRatio: 0.026,
+        paperColor: "#FAFAF8",
+        captionColor: "#5A5A5A",
+        hasDropShadow: true,
+        hasInnerShadow: true,
+      },
+      {
+        id: "instax-square",
+        // Fujifilm Instax Square: 72 × 86 mm card, 62 × 62 mm square image
+        cardWidthMm: 72,
+        cardHeightMm: 86,
+        topRatio: 6 / 86,
+        sideRatio: 5 / 72,
+        bottomRatio: 18 / 86,
+        cornerRadiusRatio: 0.02,
+        paperColor: "#FAFAF8",
+        captionColor: "#5A5A5A",
+        hasDropShadow: true,
+        hasInnerShadow: true,
+      },
+      {
+        id: "instax-wide",
+        // Fujifilm Instax Wide: 108 × 86 mm card, 99 × 62 mm panoramic image
+        cardWidthMm: 108,
+        cardHeightMm: 86,
+        topRatio: 6 / 86,
+        sideRatio: 4.5 / 108,
+        bottomRatio: 18 / 86,
+        cornerRadiusRatio: 0.015,
+        paperColor: "#FAFAF8",
+        captionColor: "#5A5A5A",
+        hasDropShadow: true,
+        hasInnerShadow: true,
+      },
+      {
+        id: "film-35mm",
+        cardWidthMm: null,
+        cardHeightMm: null,
+        topRatio: 0.11,
+        sideRatio: 0.035,
+        bottomRatio: 0.11,
+        cornerRadiusRatio: 0.004,
+        paperColor: "#121212",
+        captionColor: "#C89B54",
+        hasDropShadow: true,
+        hasInnerShadow: false,
+      },
+    ] satisfies FrameStyleDefinition[]
+  ).map((s) => Object.freeze(s))
+);
+
+export function getFrameStyleDef(id: FrameStyleId): FrameStyleDefinition {
+  return FRAME_STYLES.find((s) => s.id === id) ?? FRAME_STYLES[0];
+}
+
+function fitCardInsidePane(pane: Rect, cardAspect: number): Rect {
+  const paneAspect = pane.width / Math.max(1, pane.height);
+  let width: number;
+  let height: number;
+  if (paneAspect > cardAspect) {
+    height = pane.height;
+    width = height * cardAspect;
+  } else {
+    width = pane.width;
+    height = width / cardAspect;
+  }
+  return {
+    x: pane.x + (pane.width - width) / 2,
+    y: pane.y + (pane.height - height) / 2,
+    width: Math.max(1, width),
+    height: Math.max(1, height),
+  };
+}
+
+function computeFilmSprockets(cardRect: Rect, bandHeight: number): Rect[] {
+  const holeHeight = Math.max(2, bandHeight * 0.48);
+  const holeWidth = Math.max(2, holeHeight * 0.72);
+  const pitch = Math.max(holeWidth * 2.1, cardRect.width / 8);
+  const count = Math.max(4, Math.floor((cardRect.width - holeWidth) / pitch));
+  const totalSpan = (count - 1) * pitch + holeWidth;
+  const startX = cardRect.x + (cardRect.width - totalSpan) / 2;
+  const topY = cardRect.y + (bandHeight - holeHeight) / 2;
+  const bottomY =
+    cardRect.y + cardRect.height - bandHeight + (bandHeight - holeHeight) / 2;
+
+  const holes: Rect[] = [];
+  for (let i = 0; i < count; i++) {
+    const hx = startX + i * pitch;
+    holes.push({ x: hx, y: topY, width: holeWidth, height: holeHeight });
+    holes.push({ x: hx, y: bottomY, width: holeWidth, height: holeHeight });
+  }
+  return holes;
+}
+
+export function computePaneFrameGeometry(
+  pane: Rect,
+  styleId: FrameStyleId
+): PaneFrameGeometry {
+  const def = getFrameStyleDef(styleId);
+
+  if (styleId === "gallery") {
+    return {
+      styleId,
+      cardRect: { ...pane },
+      photoRect: { ...pane },
+      chinRect: null,
+      paperColor: def.paperColor,
+      captionColor: def.captionColor,
+      cornerRadiusPx: 0,
+      hasDropShadow: false,
+      hasInnerShadow: false,
+      sprockets: [],
+    };
+  }
+
+  const cardRect =
+    def.cardWidthMm && def.cardHeightMm
+      ? fitCardInsidePane(pane, def.cardWidthMm / def.cardHeightMm)
+      : { ...pane };
+
+  const padSide = cardRect.width * def.sideRatio;
+  const padTop = cardRect.height * def.topRatio;
+  const padBottom = cardRect.height * def.bottomRatio;
+
+  const photoWidth = Math.max(1, cardRect.width - padSide * 2);
+  const photoHeight = Math.max(1, cardRect.height - padTop - padBottom);
+  const photoRect: Rect = {
+    x: cardRect.x + (cardRect.width - photoWidth) / 2,
+    y: cardRect.y + Math.min(padTop, Math.max(0, cardRect.height - photoHeight)),
+    width: photoWidth,
+    height: photoHeight,
+  };
+
+  const chinY = photoRect.y + photoRect.height;
+  const chinHeight = Math.max(0, cardRect.y + cardRect.height - chinY);
+  const chinRect: Rect | null =
+    chinHeight >= 4
+      ? {
+          x: cardRect.x + padSide,
+          y: chinY,
+          width: Math.max(1, cardRect.width - padSide * 2),
+          height: chinHeight,
+        }
+      : null;
+
+  const sprockets =
+    styleId === "film-35mm"
+      ? computeFilmSprockets(cardRect, padTop)
+      : [];
+
+  return {
+    styleId,
+    cardRect,
+    photoRect,
+    chinRect,
+    paperColor: def.paperColor,
+    captionColor: def.captionColor,
+    cornerRadiusPx: Math.max(0, cardRect.width * def.cornerRadiusRatio),
+    hasDropShadow: def.hasDropShadow,
+    hasInnerShadow: def.hasInnerShadow,
+    sprockets,
+  };
+}

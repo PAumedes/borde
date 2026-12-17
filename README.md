@@ -1,114 +1,83 @@
 <div align="center">
-  <img src="icons/icon-dark@2x.png" alt="IG Frame Studio icon" width="56" height="56" />
-  <h1>IG Frame Studio</h1>
-  <p><strong>Native Adobe Photoshop UXP plugin for Instagram posts &amp; stories — aspect ratios, diptych/triptych templates, gallery passe-partout, custom backgrounds, and non-destructive film grain.</strong></p>
 
-  <p>
-    <a href="https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml">
-      <img src="https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml/badge.svg" alt="CI" />
-    </a>
-    <a href="https://github.com/PAumedes/ps-ig-studio/actions/workflows/pages.yml">
-      <img src="https://github.com/PAumedes/ps-ig-studio/actions/workflows/pages.yml/badge.svg" alt="Docs Pages" />
-    </a>
-    <img src="https://img.shields.io/badge/Photoshop-UXP%2024.4%2B-31A8FF?logo=adobephotoshop&logoColor=white" alt="Photoshop UXP 24.4+" />
-    <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-2680EB" alt="English and Spanish" />
-    <a href="./LICENSE">
-      <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" />
-    </a>
-  </p>
+<img src="docs/assets/borde-icon.svg" alt="Borde" width="76" height="76" />
 
-  <p>
-    <strong>English</strong> · <a href="./README.es.md">Español</a>
-    &nbsp;|&nbsp;
-    <a href="https://paumedes.github.io/ps-ig-studio/?lang=en">Docs Site</a> ·
-    <a href="https://paumedes.github.io/ps-ig-studio/how-to.html?lang=en">How-To Guides</a> ·
-    <a href="https://paumedes.github.io/ps-ig-studio/help.html?lang=en">Help &amp; Reference</a>
-  </p>
+# Borde
+
+**Minimal, editorial photo framing for Adobe Photoshop (UXP).**  
+Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 600 & Fujifilm Instax frames, 35mm film borders, and non-destructive film grain.
+
+[![CI](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml)
+[![Docs](https://github.com/PAumedes/ps-ig-studio/actions/workflows/pages.yml/badge.svg)](https://paumedes.github.io/ps-ig-studio/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
+[![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.es.md)
+
+**[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/ps-ig-studio/)** · **[Help Reference](https://paumedes.github.io/ps-ig-studio/help.html)**
+
 </div>
 
 ---
 
+## Preview
+
 <p align="center">
-  <img src="docs/assets/screenshot-layout.png" alt="IG Frame Studio — Triptych Layout & Live Preview" width="900" />
+  <img src="docs/assets/screenshot-layout.png" alt="Borde — Editorial Triptych & Passe-Partout" width="100%" />
 </p>
 
-## Highlights
-
-| Capability | Details |
-| --- | --- |
-| **Instagram Aspect Ratios** | One-click `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` Story (`1080×1920`), `Custom` px, and `1×` / `2×` scaling. |
-| **Multi-Photo & Single-Photo Modes** | Combine multiple photographs across panes, or crop & zoom a single photograph across Full + Detail and triptych layouts. |
-| **8 Curated Templates** | Single, 3 Duplas (Side by Side, Stacked, Full + Detail), and 4 Triptychs (3 Columns, 3 Rows, Feature Left, Feature Top) with adjustable split proportion. |
-| **Gallery Passe-Partout** | Outer margin, museum-style bottom offset, inner gutter, optional inset keyline border, curated swatches, custom hex picker, and **Match Photo** color sampler. |
-| **Non-Destructive Film Grain** | Amount, Size, Roughness, Monochrome toggle, and **Photos Only** vs. **Whole Canvas** targeting (50% neutral gray Soft Light layer in Photoshop). |
-| **Safe Non-Destructive Export** | Exports 8-bit sRGB JPEGs with embedded ICC profile or creates a layered PSD (Smart Objects + pane masks) without touching your original documents. |
-| **Bilingual UI & Docs (EN / ES)** | Instant English / Spanish switching in the plugin panel, in-app Help modal, and GitHub Pages documentation. |
-
-### Film Grain & Bilingual Interface
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/assets/screenshot-grain.png" alt="Film Grain Controls" />
-      <p align="center"><sub>Analog Film Grain clipped to photos with Gallery Warm passe-partout</sub></p>
-    </td>
-    <td width="50%">
-      <img src="docs/assets/screenshot-es.png" alt="Spanish Interface" />
-      <p align="center"><sub>Full Spanish (ES) UI with Passe-Partout &amp; Color controls</sub></p>
-    </td>
-  </tr>
-</table>
+| Polaroid & Instax Instant Frames | Spanish UI (`ES`) |
+| :---: | :---: |
+| <img src="docs/assets/screenshot-polaroid.png" alt="Polaroid 600 & Instax instant frames" width="100%" /> | <img src="docs/assets/screenshot-es.png" alt="Borde Spanish interface" width="100%" /> |
 
 ---
 
-## Installation in Adobe Photoshop
+## Why Borde?
 
-Requires **Adobe Photoshop 24.4+** (macOS or Windows).
+Preparing photographs for Instagram shouldn't feel like graphic design busywork. **Borde** stays quiet, intuitive, and photography-first:
 
-### Option A — Release Installer (`.ccx`)
-1. Download the latest `ig-frame-studio-vX.Y.Z.ccx` from [Releases](https://github.com/PAumedes/ps-ig-studio/releases).
+- **Instant & Film Frames**: Authentic physical proportions for **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide**, and **35mm Film** — with archival paper tone, subtle card shadows, and an optional sans-serif caption on the bottom chin.
+- **Gallery Passe-Partout**: Uniform outer margin, museum bottom-weighted vertical offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds.
+- **Diptychs & Triptychs (Multi-Photo or Single-Photo)**: Single, Side-by-Side, Stacked, Full + Detail, 3 Columns, 3 Rows, Feature Left, Feature Top — works with multiple photographs or detail crops from one photograph.
+- **Instagram Aspect Ratios**: `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` (`1080×1920`), Custom dimensions, plus `1×` / `2×` export scaling.
+- **Non-Destructive Film Grain**: Amount, Size, Roughness, Monochrome toggle, and *Photos Only* vs *Whole Canvas* — rendered in Photoshop as an editable 50% gray Soft Light layer.
+- **Safe Export Pipeline**: Exports 8-bit sRGB JPEGs or layered PSD documents (Smart Objects + vector/pixel masks) without ever touching your original files.
+- **Bilingual (`EN` / `ES`)**: Instant language switch across the app, in-app Help modal, and GitHub Pages documentation.
+
+---
+
+## Installation
+
+### Option A — One-Click `.ccx` Installer (Recommended)
+1. Download `borde.ccx` from [GitHub Releases](https://github.com/PAumedes/ps-ig-studio/releases).
 2. Double-click the `.ccx` file to install via Creative Cloud Desktop.
-3. Open **Plugins → IG Frame Studio** in Photoshop.
+3. Open **Adobe Photoshop (v24.4+)** → **Plugins → Borde**.
 
-### Option B — Developer Mode (UXP Developer Tool)
+### Option B — Build & Load with UXP Developer Tool
 ```bash
 git clone https://github.com/PAumedes/ps-ig-studio.git
 cd ps-ig-studio
 npm install
 npm run build:uxp
 ```
-1. Open **Adobe UXP Developer Tool (UDT)** and launch Photoshop.
-2. Click **Add Plugin** → select `dist-uxp/manifest.json` → click **Load**.
+In Adobe **UXP Developer Tool**, click **Add Plugin** → select `dist-uxp/manifest.json` → **Load**.
 
 ---
 
-## Browser Preview & Development
-
-You can run and test the entire layout engine, templates, passe-partout, film grain, and full-res JPEG export directly in your browser without Photoshop:
+## Development & Architecture
 
 ```bash
-npm install
-npm run dev          # Live browser preview at http://127.0.0.1:5173
-npm run typecheck    # TypeScript strict check
-npm test             # Vitest unit tests (TDD)
-npm run build        # Build both dist-web/ and dist-uxp/
+npm run dev          # Interactive browser preview with bundled editorial photographs
+npm run typecheck    # Strict TypeScript check
+npm test             # Vitest TDD suite (frames, layout, color, grain, i18n, UXP descriptors & bridge)
+npm run build        # Build web preview (dist-web/) + Photoshop UXP bundle (dist-uxp/)
 ```
 
+Built following **Martin Fowler's Refactoring principles** and **TDD**:
+- Pure domain engines (`src/engine/frames.ts`, `layout.ts`, `color.ts`, `grain.ts`) decoupled from React UI and Photoshop UXP I/O.
+- Full English / Spanish translation parity enforced automatically by unit tests (`src/i18n/i18n.test.ts`).
+
 ---
-
-## Documentation
-
-- **[Overview & Showcase](https://paumedes.github.io/ps-ig-studio/?lang=en)**
-- **[How-To Guides](https://paumedes.github.io/ps-ig-studio/how-to.html?lang=en)** — Installing in Photoshop, Multi-Photo Duplas/Triptychs, Single-Photo Full + Detail, Gallery Passe-Partout, Film Grain & sRGB Export
-- **[Full Help & Reference](https://paumedes.github.io/ps-ig-studio/help.html?lang=en)** — Aspect ratio table, canvas shortcuts, Photoshop PSD layer stack, troubleshooting
-
-## Architecture & Engineering
-
-- Pure, framework-free domain modules (`src/engine/layout.ts`, `src/engine/grain.ts`, `src/engine/color.ts`, `src/uxp/descriptors.ts`) covered by Vitest unit tests.
-- Modular React components (`src/components/`) following Martin Fowler's *Refactoring* principles.
-- Automated GitHub Actions for CI checks, `.ccx` release packaging on `v*` tags, and GitHub Pages deployment.
 
 ## License
 
-[MIT](./LICENSE) © Patricio Aumedes
+[MIT](LICENSE) © Patricio Aumedes

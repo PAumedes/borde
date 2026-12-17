@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1e1e1e" />
-    <title>IG Frame Studio — Photoshop UXP Plugin Docs</title>
+    <meta name="theme-color" content="#141416" />
+    <title>Borde — Editorial Photo Framing for Adobe Photoshop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
     <script src="./i18n.js" defer></script>
   </head>
@@ -12,7 +15,8 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="./index.html" data-preserve-lang="./index.html">
-          <span>IG Frame Studio</span>
+          <img class="brand-icon" src="./assets/borde-icon.svg" alt="" />
+          <span>Borde</span>
         </a>
         <nav class="nav-links">
           <a class="active" href="./index.html" data-preserve-lang="./index.html" data-en="Overview" data-es="Inicio">Overview</a>
@@ -30,16 +34,16 @@
     <main class="container">
       <section class="hero">
         <h1
-          data-en="Instagram Framing &amp; Layouts for Adobe Photoshop"
-          data-es="Enmarcado y Diseños para Instagram en Adobe Photoshop"
+          data-en="Borde — Minimal Editorial Framing for Photoshop"
+          data-es="Borde — Enmarcado Editorial Minimalista para Photoshop"
         >
-          Instagram Framing &amp; Layouts for Adobe Photoshop
+          Borde — Minimal Editorial Framing for Photoshop
         </h1>
         <p
-          data-en="A native UXP panel for photographers: aspect ratios, multi-photo &amp; single-photo diptychs and triptychs, gallery passe-partout, custom backgrounds, and non-destructive film grain."
-          data-es="Un panel UXP nativo para fotógrafos: relaciones de aspecto, duplas y trípticos con una o varias fotos, passe-partout de galería, fondos personalizados y grano de película no destructivo."
+          data-en="A native UXP plugin for photographers: Instagram aspect ratios, diptychs &amp; triptychs, gallery passe-partout, Polaroid 600 &amp; Fujifilm Instax frames, 35mm film borders, and non-destructive film grain."
+          data-es="Un plugin UXP nativo para fotógrafos: relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de galería, marcos Polaroid 600 y Fujifilm Instax, bordes de película 35mm y grano no destructivo."
         >
-          A native UXP panel for photographers: aspect ratios, multi-photo &amp; single-photo diptychs and triptychs, gallery passe-partout, custom backgrounds, and non-destructive film grain.
+          A native UXP plugin for photographers: Instagram aspect ratios, diptychs &amp; triptychs, gallery passe-partout, Polaroid 600 &amp; Fujifilm Instax frames, 35mm film borders, and non-destructive film grain.
         </p>
         <div class="cta-row">
           <a class="btn btn-primary" href="./how-to.html" data-preserve-lang="./how-to.html" data-en="Read How-To Guides" data-es="Ver Guías Paso a Paso">Read How-To Guides</a>
@@ -48,50 +52,71 @@
       </section>
 
       <div class="screenshot-frame">
-        <img src="./assets/screenshot-layout.png" alt="IG Frame Studio main workspace" />
+        <img src="./assets/screenshot-layout.png" alt="Borde Photoshop UXP workspace with editorial photographs" />
         <div
           class="screenshot-caption"
-          data-en="Live interactive preview with Dupla / Triptych templates, per-pane pan &amp; zoom, passe-partout, and film grain."
-          data-es="Vista previa interactiva en vivo con plantillas de Duplas / Trípticos, encuadre y zoom por panel, passe-partout y grano de película."
+          data-en="Editorial triptych framing with real photography, passe-partout spacing, and interactive per-pane pan &amp; zoom."
+          data-es="Enmarcado editorial en tríptico con fotografías reales, espaciado passe-partout y encuadre interactivo por panel."
         >
-          Live interactive preview with Dupla / Triptych templates, per-pane pan &amp; zoom, passe-partout, and film grain.
+          Editorial triptych framing with real photography, passe-partout spacing, and interactive per-pane pan &amp; zoom.
         </div>
       </div>
 
       <section class="grid">
-        <div class="card">
-          <h3 data-en="Instagram-Ready Aspect Ratios" data-es="Relaciones de Aspecto para Instagram">Instagram-Ready Aspect Ratios</h3>
+        <article class="card">
+          <h3 data-en="Polaroid, Instax &amp; 35mm Frames" data-es="Marcos Polaroid, Instax y 35mm">Polaroid, Instax &amp; 35mm Frames</h3>
           <p
-            data-en="One-click 4:5, 3:4, 1:1, 1.91:1, and 9:16 Story presets at 1× or 2× resolution, plus custom pixel dimensions."
-            data-es="Presets en un clic para 4:5, 3:4, 1:1, 1.91:1 y 9:16 Story en resolución 1× o 2×, más dimensiones personalizadas."
-          ></p>
-        </div>
-        <div class="card">
-          <h3 data-en="Multi-Photo &amp; Single-Photo Templates" data-es="Plantillas Multi-Foto y Foto Única">Multi-Photo &amp; Single-Photo Templates</h3>
+            data-en="Authentic proportions for Polaroid 600, Instax Mini, Instax Square, Instax Wide, and 35mm film strips with subtle shadows and optional captions."
+            data-es="Proporciones auténticas para Polaroid 600, Instax Mini, Instax Square, Instax Wide y película 35mm con sombras sutiles y texto opcional al pie."
+          >
+            Authentic proportions for Polaroid 600, Instax Mini, Instax Square, Instax Wide, and 35mm film strips with subtle shadows and optional captions.
+          </p>
+        </article>
+        <article class="card">
+          <h3 data-en="Gallery Passe-Partout" data-es="Passe-Partout de Galería">Gallery Passe-Partout</h3>
           <p
-            data-en="Pair different photographs or crop one source photo across Full + Detail diptychs and 4 triptych layouts."
-            data-es="Combina distintas fotografías o recorta una misma foto en duplas Entera + Detalle y 4 diseños de trípticos."
-          ></p>
-        </div>
-        <div class="card">
-          <h3 data-en="Gallery Passe-Partout &amp; Color" data-es="Passe-Partout de Galería y Color">Gallery Passe-Partout &amp; Color</h3>
+            data-en="Outer margins, bottom-weighted museum offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds."
+            data-es="Márgenes exteriores, desfase inferior tipo museo, separación interna, filetes finos y fondos personalizados o tomados de la foto."
+          >
+            Outer margins, bottom-weighted museum offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds.
+          </p>
+        </article>
+        <article class="card">
+          <h3 data-en="Multi-Photo &amp; Single-Photo Modes" data-es="Modo Varias Fotos o Una Foto">Multi-Photo &amp; Single-Photo Modes</h3>
           <p
-            data-en="Control outer margins, museum-style bottom offset, inner gutter, keyline borders, and match background color to your photo."
-            data-es="Controla márgenes exteriores, desfase inferior museográfico, separación interna, filetes y color de fondo tomado de tu foto."
-          ></p>
-        </div>
-        <div class="card">
-          <h3 data-en="Non-Destructive Film Grain &amp; Export" data-es="Grano de Película y Exportación No Destructiva">Non-Destructive Film Grain &amp; Export</h3>
+            data-en="Combine open Photoshop documents or local files into duplas and triptychs, or slice a single photograph into detail crops."
+            data-es="Combina documentos abiertos o archivos locales en duplas y trípticos, o divide una sola foto en recortes de detalle."
+          >
+            Combine open Photoshop documents or local files into duplas and triptychs, or slice a single photograph into detail crops.
+          </p>
+        </article>
+        <article class="card">
+          <h3 data-en="Non-Destructive Film Grain &amp; Export" data-es="Grano de Película y Exportación">Non-Destructive Film Grain &amp; Export</h3>
           <p
-            data-en="Shape analog grain with Amount, Size, and Roughness sliders, then export 8-bit sRGB JPEGs or editable Smart Object PSDs."
-            data-es="Ajusta el grano analógico con Cantidad, Tamaño y Rugosidad, y exporta JPEGs sRGB de 8 bits o PSDs editables con Objetos Inteligentes."
-          ></p>
-        </div>
+            data-en="50% gray Soft Light grain layer (Photos Only or Whole Canvas), 8-bit sRGB JPEG export, or editable Layered PSD without touching originals."
+            data-es="Capa de grano no destructiva en Luz Suave (Solo Fotos o Lienzo Completo), JPEG sRGB de 8 bits o PSD en capas sin tocar originales."
+          >
+            50% gray Soft Light grain layer (Photos Only or Whole Canvas), 8-bit sRGB JPEG export, or editable Layered PSD without touching originals.
+          </p>
+        </article>
       </section>
-    </main>
 
-    <footer>
-      <span data-en="IG Frame Studio — MIT License" data-es="IG Frame Studio — Licencia MIT">IG Frame Studio — MIT License</span>
-    </footer>
+      <div class="screenshot-frame">
+        <img src="./assets/screenshot-polaroid.png" alt="Borde Polaroid 600 and Instax instant photo frames" />
+        <div
+          class="screenshot-caption"
+          data-en="Polaroid 600, Instax Mini / Square / Wide, and 35mm film frames with clean sans-serif captions and subtle paper shadows."
+          data-es="Marcos Polaroid 600, Instax Mini / Square / Wide y película 35mm con tipografía minimalista y sombras sutiles."
+        >
+          Polaroid 600, Instax Mini / Square / Wide, and 35mm film frames with clean sans-serif captions and subtle paper shadows.
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span data-en="Borde · Open-source MIT License · Built by Patricio Aumedes" data-es="Borde · Licencia MIT de código abierto · Creado por Patricio Aumedes">
+          Borde · Open-source MIT License · Built by Patricio Aumedes
+        </span>
+      </footer>
+    </main>
   </body>
 </html>

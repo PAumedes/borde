@@ -24,6 +24,7 @@ import {
 import type {
   AspectRatioId,
   ExportConfig,
+  FrameConfig,
   GrainConfig,
   LayoutConfig,
   PaneState,
@@ -185,6 +186,10 @@ export function App() {
       ...prev,
       panes: prev.panes.map((p, i) => (i === index ? { ...p, ...patch } : p)),
     }));
+  }, []);
+
+  const patchFrame = useCallback((patch: Partial<FrameConfig>) => {
+    setConfig((prev) => ({ ...prev, frame: { ...prev.frame, ...patch } }));
   }, []);
 
   const patchPassePartout = useCallback((patch: Partial<PassePartoutConfig>) => {
@@ -360,6 +365,17 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand">
+          <svg
+            className="brand-mark"
+            viewBox="0 0 64 64"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect x="4" y="4" width="56" height="56" rx="12" fill="#181818" stroke="#3A3A3A" strokeWidth="2.5" />
+            <rect x="14" y="12" width="36" height="40" rx="2.5" fill="#F6F4EF" />
+            <rect x="18" y="16" width="28" height="26" rx="1" fill="#181818" />
+            <rect x="25" y="46" width="14" height="2" rx="1" fill="#B5B0A6" />
+          </svg>
           <span className="brand-title">{t("app.title")}</span>
           <span className="badge">
             {inUxp ? t("app.badge.uxp") : t("app.badge.browser")}
@@ -458,6 +474,7 @@ export function App() {
                 layout={layout}
                 paneCount={templateDef.paneCount}
                 inUxp={inUxp}
+                onPatchFrame={patchFrame}
                 onPatchPassePartout={patchPassePartout}
                 onChangeBackground={(hex) =>
                   patchConfig({ backgroundColor: hex })

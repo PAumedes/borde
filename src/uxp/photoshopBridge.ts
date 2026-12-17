@@ -1,3 +1,4 @@
+import { computePaneFrameGeometry } from "../engine/frames";
 import { computeImagePlacement, computeLayout } from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
 import {
@@ -281,10 +282,32 @@ async function buildPaneLayer(
   workingDocId: number
 ): Promise<void> {
   const paneState = config.panes[paneIndex] ?? config.panes[0];
+  const frameGeom = computePaneFrameGeometry(
+    paneRect,
+    config.frame?.style ?? "gallery"
+  );
+  const targetPhotoRect = frameGeom.photoRect;
+
   await bp(
     [buildSelectLayerByNameDescriptor("Photos")],
     "Select Photos group"
   );
+
+  // For instant/film frames, create the non-destructive card layer masked to cardRect
+  if (frameGeom.styleId !== "gallery") {
+    await bp(
+      [
+        buildSolidColorLayerDescriptor(
+          `Frame ${paneIndex + 1} · ${frameGeom.styleId}`,
+          frameGeom.paperColor
+        ),
+        buildSelectRectDescriptor(frameGeom.cardRect),
+        buildRevealSelectionMaskDescriptor(),
+      ],
+      `Create ${frameGeom.styleId} card for Pane ${paneIndex + 1}`
+    );
+  }
+
   await placeAssetIntoWorkingDoc(ps, uxp, bp, asset, workingDocId);
 
   const boundsResults = await bp(
@@ -300,7 +323,7 @@ async function buildPaneLayer(
   const currentCenterY = measured?.centerY ?? canvasHeight / 2;
 
   const placement = computeImagePlacement(
-    paneRect,
+    targetPhotoRect,
     layerW,
     layerH,
     paneState.fitMode,
@@ -322,7 +345,7 @@ async function buildPaneLayer(
         offsetY,
         placement.scale * 100
       ),
-      buildSelectRectDescriptor(paneRect),
+      buildSelectRectDescriptor(targetPhotoRect),
       buildRevealSelectionMaskDescriptor(),
     ],
     `Transform and mask Pane ${paneIndex + 1}`

@@ -1,7 +1,7 @@
 {
   "manifestVersion": 5,
-  "id": "com.paumedes.ig-frame-studio",
-  "name": "IG Frame Studio",
+  "id": "com.paumedes.borde",
+  "name": "Borde",
   "version": "0.1.0",
   "main": "index.html",
   "host": [
@@ -56,9 +56,9 @@
   "entrypoints": [
     {
       "type": "panel",
-      "id": "igFrameStudioPanel",
+      "id": "bordePanel",
       "label": {
-        "default": "IG Frame Studio"
+        "default": "Borde"
       },
       "minimumSize": { "width": 320, "height": 540 },
       "maximumSize": { "width": 800, "height": 1400 },

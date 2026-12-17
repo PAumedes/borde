@@ -196,6 +196,11 @@ export function createDefaultConfig(): LayoutConfig {
       keylinePx: 0,
       keylineColor: "#CCCCCC",
     },
+    frame: {
+      style: "gallery",
+      caption: "",
+      showShadow: true,
+    },
     grain: {
       amount: 0,
       size: 1.2,
