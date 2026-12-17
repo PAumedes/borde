@@ -7,13 +7,13 @@
 **Minimal, editorial photo framing for Adobe Photoshop (UXP).**  
 Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 600 & Fujifilm Instax frames, 35mm film borders, and non-destructive film grain.
 
-[![CI](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml)
-[![Docs](https://github.com/PAumedes/ps-ig-studio/actions/workflows/pages.yml/badge.svg)](https://paumedes.github.io/ps-ig-studio/)
+[![CI](https://github.com/PAumedes/borde/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/borde/actions/workflows/ci.yml)
+[![Docs](https://github.com/PAumedes/borde/actions/workflows/pages.yml/badge.svg)](https://paumedes.github.io/borde/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
 [![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.es.md)
 
-**[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/ps-ig-studio/)** · **[Help Reference](https://paumedes.github.io/ps-ig-studio/help.html)**
+**[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/borde/)** · **[Help Reference](https://paumedes.github.io/borde/help.html)**
 
 </div>
 
@@ -48,14 +48,14 @@ Preparing photographs for Instagram shouldn't feel like graphic design busywork.
 ## Installation
 
 ### Option A — One-Click `.ccx` Installer (Recommended)
-1. Download `borde.ccx` from [GitHub Releases](https://github.com/PAumedes/ps-ig-studio/releases).
+1. Download `borde.ccx` from [GitHub Releases](https://github.com/PAumedes/borde/releases).
 2. Double-click the `.ccx` file to install via Creative Cloud Desktop.
 3. Open **Adobe Photoshop (v24.4+)** → **Plugins → Borde**.
 
 ### Option B — Build & Load with UXP Developer Tool
 ```bash
-git clone https://github.com/PAumedes/ps-ig-studio.git
-cd ps-ig-studio
+git clone https://github.com/PAumedes/borde.git
+cd borde
 npm install
 npm run build:uxp
 ```

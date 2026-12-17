@@ -42,7 +42,7 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
 
   if (!open) return null;
 
-  const docsUrl = `https://paumedes.github.io/ps-ig-studio/help.html?lang=${locale}`;
+  const docsUrl = `https://paumedes.github.io/borde/help.html?lang=${locale}`;
 
   return (
     <div

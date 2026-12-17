@@ -1,17 +1,17 @@
 {
-  "name": "ps-ig-studio",
+  "name": "borde",
   "version": "0.1.0",
   "private": true,
-  "description": "Borde — Minimalistic Adobe Photoshop UXP plugin for Instagram framing, diptychs/triptychs, gallery passe-partout, Polaroid & Instax instant frames, and film grain.",
+  "description": "Borde — Minimalistic Adobe Photoshop UXP plugin for Instagram framing, diptychs/triptychs, gallery passe-partout, Polaroid & Instax instant frames, Diapo slides, 35mm/70mm film, and film grain.",
   "author": "Patricio Aumedes <patricioaumedes@gmail.com>",
   "license": "MIT",
-  "homepage": "https://github.com/PAumedes/ps-ig-studio#readme",
+  "homepage": "https://github.com/PAumedes/borde#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/PAumedes/ps-ig-studio.git"
+    "url": "https://github.com/PAumedes/borde.git"
   },
   "bugs": {
-    "url": "https://github.com/PAumedes/ps-ig-studio/issues"
+    "url": "https://github.com/PAumedes/borde/issues"
   },
   "keywords": [
     "photoshop",

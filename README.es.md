@@ -7,13 +7,13 @@
 **Enmarcado fotográfico editorial y minimalista para Adobe Photoshop (UXP).**  
 Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de galería, marcos Polaroid 600 y Fujifilm Instax, película 35mm y grano analógico no destructivo.
 
-[![CI](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/ps-ig-studio/actions/workflows/ci.yml)
-[![Docs](https://github.com/PAumedes/ps-ig-studio/actions/workflows/pages.yml/badge.svg)](https://paumedes.github.io/ps-ig-studio/?lang=es)
+[![CI](https://github.com/PAumedes/borde/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/borde/actions/workflows/ci.yml)
+[![Docs](https://github.com/PAumedes/borde/actions/workflows/pages.yml/badge.svg)](https://paumedes.github.io/borde/?lang=es)
 [![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-blue.svg)](LICENSE)
 [![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
 [![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.md)
 
-**[English](README.md)** · **[Español](README.es.md)** · **[Guías Paso a Paso](https://paumedes.github.io/ps-ig-studio/how-to.html?lang=es)** · **[Ayuda y Referencia](https://paumedes.github.io/ps-ig-studio/help.html?lang=es)**
+**[English](README.md)** · **[Español](README.es.md)** · **[Guías Paso a Paso](https://paumedes.github.io/borde/how-to.html?lang=es)** · **[Ayuda y Referencia](https://paumedes.github.io/borde/help.html?lang=es)**
 
 </div>
 
@@ -45,13 +45,13 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 
 ## Instalación
 
-1. Descarga el instalador `.ccx` desde [GitHub Releases](https://github.com/PAumedes/ps-ig-studio/releases) y haz doble clic para instalarlo con Creative Cloud Desktop.
+1. Descarga el instalador `.ccx` desde [GitHub Releases](https://github.com/PAumedes/borde/releases) y haz doble clic para instalarlo con Creative Cloud Desktop.
 2. Abre **Adobe Photoshop (v24.4+)** → **Plugins → Borde**.
 
 Para compilar localmente con **UXP Developer Tool**:
 ```bash
-git clone https://github.com/PAumedes/ps-ig-studio.git
-cd ps-ig-studio
+git clone https://github.com/PAumedes/borde.git
+cd borde
 npm install
 npm run build:uxp
 ```

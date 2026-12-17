@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Guidance for coding agents working on **ps-ig-studio** (IG Frame Studio — Adobe Photoshop UXP plugin + live browser preview).
+Guidance for coding agents working on **borde** (Borde — Adobe Photoshop UXP plugin + live browser preview).
 
 ## Project Overview
 
-IG Frame Studio is a Photoshop UXP plugin (`manifestVersion: 5`, Photoshop `apiVersion: 2`, min Photoshop `24.4.0`) for generating Instagram post and story JPEGs (or layered PSDs) with:
+Borde is a Photoshop UXP plugin (`manifestVersion: 5`, Photoshop `apiVersion: 2`, min Photoshop `24.4.0`) for generating Instagram post and story JPEGs (or layered PSDs) with:
 - Aspect ratio presets (`4:5`, `3:4`, `1:1`, `1.91:1`, `9:16`, `custom`) and `1×` / `2×` scaling
 - Single, Dupla/Diptych, and Triptych templates with adjustable split ratios
 - Both **Multi-Photo** and **Single-Photo (independent pane crops)** modes
