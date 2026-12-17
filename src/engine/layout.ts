@@ -200,6 +200,8 @@ export function createDefaultConfig(): LayoutConfig {
       style: "gallery",
       caption: "",
       showShadow: true,
+      patina: 45,
+      rotated: false,
     },
     grain: {
       amount: 0,

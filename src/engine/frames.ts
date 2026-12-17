@@ -161,7 +161,8 @@ function computeFilmSprockets(cardRect: Rect, bandHeight: number): Rect[] {
 
 export function computePaneFrameGeometry(
   pane: Rect,
-  styleId: FrameStyleId
+  styleId: FrameStyleId,
+  rotated = false
 ): PaneFrameGeometry {
   const def = getFrameStyleDef(styleId);
 
@@ -180,39 +181,73 @@ export function computePaneFrameGeometry(
     };
   }
 
-  const cardRect =
+  let cardAspect: number | null =
     def.cardWidthMm && def.cardHeightMm
-      ? fitCardInsidePane(pane, def.cardWidthMm / def.cardHeightMm)
-      : { ...pane };
-
-  const padSide = cardRect.width * def.sideRatio;
-  const padTop = cardRect.height * def.topRatio;
-  const padBottom = cardRect.height * def.bottomRatio;
-
-  const photoWidth = Math.max(1, cardRect.width - padSide * 2);
-  const photoHeight = Math.max(1, cardRect.height - padTop - padBottom);
-  const photoRect: Rect = {
-    x: cardRect.x + (cardRect.width - photoWidth) / 2,
-    y: cardRect.y + Math.min(padTop, Math.max(0, cardRect.height - photoHeight)),
-    width: photoWidth,
-    height: photoHeight,
-  };
-
-  const chinY = photoRect.y + photoRect.height;
-  const chinHeight = Math.max(0, cardRect.y + cardRect.height - chinY);
-  const chinRect: Rect | null =
-    chinHeight >= 4
-      ? {
-          x: cardRect.x + padSide,
-          y: chinY,
-          width: Math.max(1, cardRect.width - padSide * 2),
-          height: chinHeight,
-        }
+      ? def.cardWidthMm / def.cardHeightMm
       : null;
+  if (cardAspect && rotated) {
+    cardAspect = 1 / cardAspect;
+  }
+
+  const cardRect = cardAspect
+    ? fitCardInsidePane(pane, cardAspect)
+    : { ...pane };
+
+  let photoRect: Rect;
+  let chinRect: Rect | null;
+
+  if (rotated && cardAspect) {
+    // When rotated 90°, the wide bottom chin sits on the right side
+    const padLeft = cardRect.width * def.topRatio;
+    const padRight = cardRect.width * def.bottomRatio;
+    const padVert = cardRect.height * def.sideRatio;
+    const photoWidth = Math.max(1, cardRect.width - padLeft - padRight);
+    const photoHeight = Math.max(1, cardRect.height - padVert * 2);
+    photoRect = {
+      x: cardRect.x + Math.min(padLeft, Math.max(0, cardRect.width - photoWidth)),
+      y: cardRect.y + (cardRect.height - photoHeight) / 2,
+      width: photoWidth,
+      height: photoHeight,
+    };
+    const chinX = photoRect.x + photoRect.width;
+    const chinWidth = Math.max(0, cardRect.x + cardRect.width - chinX);
+    chinRect =
+      chinWidth >= 4
+        ? {
+            x: chinX,
+            y: cardRect.y + padVert,
+            width: chinWidth,
+            height: Math.max(1, cardRect.height - padVert * 2),
+          }
+        : null;
+  } else {
+    const padSide = cardRect.width * def.sideRatio;
+    const padTop = cardRect.height * def.topRatio;
+    const padBottom = cardRect.height * def.bottomRatio;
+    const photoWidth = Math.max(1, cardRect.width - padSide * 2);
+    const photoHeight = Math.max(1, cardRect.height - padTop - padBottom);
+    photoRect = {
+      x: cardRect.x + (cardRect.width - photoWidth) / 2,
+      y: cardRect.y + Math.min(padTop, Math.max(0, cardRect.height - photoHeight)),
+      width: photoWidth,
+      height: photoHeight,
+    };
+    const chinY = photoRect.y + photoRect.height;
+    const chinHeight = Math.max(0, cardRect.y + cardRect.height - chinY);
+    chinRect =
+      chinHeight >= 4
+        ? {
+            x: cardRect.x + padSide,
+            y: chinY,
+            width: Math.max(1, cardRect.width - padSide * 2),
+            height: chinHeight,
+          }
+        : null;
+  }
 
   const sprockets =
     styleId === "film-35mm"
-      ? computeFilmSprockets(cardRect, padTop)
+      ? computeFilmSprockets(cardRect, cardRect.height * def.topRatio)
       : [];
 
   return {

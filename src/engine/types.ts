@@ -52,6 +52,10 @@ export interface FrameConfig {
   caption: string;
   /** Subtle drop shadow under instant cards */
   showShadow: boolean;
+  /** Analog patina: paper fiber texture, subtle scratches, dust & emulsion sheen (0 - 100) */
+  patina: number;
+  /** Rotate instant/film frame orientation 90° (e.g., portrait vs landscape Instax Wide) */
+  rotated: boolean;
 }
 
 export interface PaneState {

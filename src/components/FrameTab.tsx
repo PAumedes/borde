@@ -148,17 +148,50 @@ export function FrameTab({
 
         {isInstantFrame && (
           <>
-            <label className="field">
-              <span>{t("frame.caption")}</span>
+            <label className="slider-row">
+              <div className="slider-meta">
+                <span>{t("frame.patina")}</span>
+                <span className="slider-value">{frame.patina}%</span>
+              </div>
               <input
-                type="text"
-                className="text-input"
-                maxLength={48}
-                placeholder={t("frame.captionPlaceholder")}
-                value={frame.caption}
-                onChange={(e) => onPatchFrame({ caption: e.target.value })}
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={frame.patina}
+                onChange={(e) =>
+                  onPatchFrame({ patina: Number(e.target.value) })
+                }
               />
             </label>
+
+            {frame.style !== "film-35mm" && (
+              <label className="field">
+                <span>{t("frame.caption")}</span>
+                <input
+                  type="text"
+                  className="text-input"
+                  maxLength={48}
+                  placeholder={t("frame.captionPlaceholder")}
+                  value={frame.caption}
+                  onChange={(e) => onPatchFrame({ caption: e.target.value })}
+                />
+              </label>
+            )}
+
+            {frame.style !== "film-35mm" && (
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={frame.rotated}
+                  onChange={(e) =>
+                    onPatchFrame({ rotated: e.target.checked })
+                  }
+                />
+                {t("frame.rotate")}
+              </label>
+            )}
+
             <label className="checkbox-row">
               <input
                 type="checkbox"

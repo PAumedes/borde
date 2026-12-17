@@ -284,7 +284,8 @@ async function buildPaneLayer(
   const paneState = config.panes[paneIndex] ?? config.panes[0];
   const frameGeom = computePaneFrameGeometry(
     paneRect,
-    config.frame?.style ?? "gallery"
+    config.frame?.style ?? "gallery",
+    Boolean(config.frame?.rotated)
   );
   const targetPhotoRect = frameGeom.photoRect;
 

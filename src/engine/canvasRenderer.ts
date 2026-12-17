@@ -80,48 +80,373 @@ function traceRoundedRect(
   ctx.closePath();
 }
 
+/**
+ * Generates a subtle tactile paper fiber tile (deterministic) for Polaroid/Instax cards.
+ */
+function createPaperTextureTile(seed: number): HTMLCanvasElement {
+  const tile = document.createElement("canvas");
+  tile.width = 160;
+  tile.height = 160;
+  const tctx = tile.getContext("2d");
+  if (!tctx) return tile;
+  const img = tctx.createImageData(160, 160);
+  const d = img.data;
+  const rand = mulberry32(seed);
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rand() + rand() - 1) * 18;
+    const v = clampByte(128 + n);
+    d[i] = clampByte(v + 3);
+    d[i + 1] = clampByte(v + 1);
+    d[i + 2] = clampByte(v - 3);
+    d[i + 3] = 255;
+  }
+  tctx.putImageData(img, 0, 0);
+  return tile;
+}
+
+/**
+ * Renders a realistic flatbed-scanned 35mm film strip with true punched-out
+ * backlit sprockets and glowing Kodak-style amber rebate edge markings.
+ */
+function drawFilm35mmBackdrop(
+  ctx: CanvasRenderingContext2D,
+  geom: PaneFrameGeometry,
+  showShadow: boolean,
+  paneIndex: number,
+  renderScale: number
+) {
+  const card = scaleRect(geom.cardRect, renderScale);
+  const pad = Math.ceil(24 * renderScale);
+  const offW = Math.max(1, Math.ceil(card.width + pad * 2));
+  const offH = Math.max(1, Math.ceil(card.height + pad * 2));
+  const off = document.createElement("canvas");
+  off.width = offW;
+  off.height = offH;
+  const octx = off.getContext("2d");
+  if (!octx) return;
+
+  const localCard: Rect = {
+    x: pad,
+    y: pad,
+    width: card.width,
+    height: card.height,
+  };
+
+  // Rich warm dark celluloid base gradient (never flat black)
+  const baseGrad = octx.createLinearGradient(
+    localCard.x,
+    localCard.y,
+    localCard.x,
+    localCard.y + localCard.height
+  );
+  baseGrad.addColorStop(0, "#14110F");
+  baseGrad.addColorStop(0.14, "#0C0A09");
+  baseGrad.addColorStop(0.86, "#0B0908");
+  baseGrad.addColorStop(1, "#161210");
+  traceRoundedRect(octx, localCard, Math.max(1, 2 * renderScale));
+  octx.fillStyle = baseGrad;
+  octx.fill();
+
+  // Subtle horizontal emulsion sheen across rebate rails
+  const sheenGrad = octx.createLinearGradient(
+    localCard.x,
+    localCard.y,
+    localCard.x + localCard.width,
+    localCard.y + localCard.height
+  );
+  sheenGrad.addColorStop(0, "rgba(255, 224, 185, 0.05)");
+  sheenGrad.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+  sheenGrad.addColorStop(1, "rgba(210, 145, 85, 0.04)");
+  octx.fillStyle = sheenGrad;
+  octx.fillRect(localCard.x, localCard.y, localCard.width, localCard.height);
+
+  // Punch TRUE transparent KS-1870 sprocket perforations so canvas background shows through
+  octx.save();
+  octx.globalCompositeOperation = "destination-out";
+  for (const hole of geom.sprockets) {
+    const sh = scaleRect(hole, renderScale);
+    const localHole: Rect = {
+      x: sh.x - card.x + pad,
+      y: sh.y - card.y + pad,
+      width: sh.width,
+      height: sh.height,
+    };
+    traceRoundedRect(octx, localHole, Math.max(1.5, localHole.width * 0.24));
+    octx.fillStyle = "#000000";
+    octx.fill();
+  }
+  octx.restore();
+
+  // Subtle physical cut-edge rim inside each sprocket hole
+  octx.save();
+  octx.strokeStyle = "rgba(255, 232, 200, 0.14)";
+  octx.lineWidth = Math.max(0.75, 0.9 * renderScale);
+  for (const hole of geom.sprockets) {
+    const sh = scaleRect(hole, renderScale);
+    const localHole: Rect = {
+      x: sh.x - card.x + pad,
+      y: sh.y - card.y + pad,
+      width: sh.width,
+      height: sh.height,
+    };
+    traceRoundedRect(octx, localHole, Math.max(1.5, localHole.width * 0.24));
+    octx.stroke();
+  }
+  octx.restore();
+
+  // Authentic exposed Kodak-amber edge markings with soft halation glow
+  const photo = scaleRect(geom.photoRect, renderScale);
+  const topBandH = Math.max(8, photo.y - card.y);
+  const markSize = Math.max(6, Math.round(topBandH * 0.19));
+  if (typeof octx.fillText === "function" && markSize >= 6) {
+    octx.save();
+    octx.fillStyle = "rgba(222, 146, 64, 0.82)";
+    octx.shadowColor = "rgba(222, 132, 42, 0.55)";
+    octx.shadowBlur = Math.max(2, 4 * renderScale);
+    octx.font = `600 ${markSize}px "Inter", ui-monospace, SFMono-Regular, monospace`;
+    octx.textBaseline = "middle";
+
+    const frameNum = 24 + paneIndex;
+    const topTextY = localCard.y + topBandH * 0.88;
+    const bottomTextY =
+      localCard.y + localCard.height - topBandH * 0.88;
+
+    octx.textAlign = "left";
+    octx.fillText("KODAK PORTRA 400", localCard.x + localCard.width * 0.05, topTextY);
+    octx.textAlign = "right";
+    octx.fillText(`▸ ${frameNum}A`, localCard.x + localCard.width * 0.95, topTextY);
+
+    octx.textAlign = "left";
+    octx.fillText(`${frameNum}`, localCard.x + localCard.width * 0.05, bottomTextY);
+    octx.textAlign = "right";
+    octx.fillText("5052  EPP", localCard.x + localCard.width * 0.95, bottomTextY);
+    octx.restore();
+  }
+
+  // Composite the punched film strip onto the main canvas with soft studio shadow
+  if (typeof ctx.save === "function") ctx.save();
+  if (showShadow) {
+    ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
+    ctx.shadowBlur = Math.max(8, 22 * renderScale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(2, 8 * renderScale);
+  }
+  ctx.drawImage(off, card.x - pad, card.y - pad);
+  if (typeof ctx.restore === "function") ctx.restore();
+}
+
 function drawInstantFrameBackdrop(
   ctx: CanvasRenderingContext2D,
   geom: PaneFrameGeometry,
   showShadow: boolean,
+  patina: number,
+  paneIndex: number,
   renderScale: number
 ) {
   if (geom.styleId === "gallery") return;
-  const card = scaleRect(geom.cardRect, renderScale);
-  const radius = geom.cornerRadiusPx * renderScale;
-
-  if (typeof ctx.save === "function") ctx.save();
-  if (showShadow && geom.hasDropShadow) {
-    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
-    ctx.shadowBlur = Math.max(6, 26 * renderScale);
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.max(2, 10 * renderScale);
+  if (geom.styleId === "film-35mm") {
+    drawFilm35mmBackdrop(ctx, geom, showShadow, paneIndex, renderScale);
+    return;
   }
 
+  const card = scaleRect(geom.cardRect, renderScale);
+  const radius = geom.cornerRadiusPx * renderScale;
+  const isPolaroid = geom.styleId === "polaroid-600";
+
+  if (typeof ctx.save === "function") ctx.save();
+
+  // Dual-layer studio shadow: wide ambient + tight contact shadow for tactile thickness
+  if (showShadow && geom.hasDropShadow) {
+    ctx.save();
+    ctx.shadowColor = "rgba(14, 12, 10, 0.22)";
+    ctx.shadowBlur = Math.max(10, 34 * renderScale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(4, 14 * renderScale);
+    traceRoundedRect(ctx, card, radius);
+    ctx.fillStyle = geom.paperColor;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.shadowColor = "rgba(14, 12, 10, 0.16)";
+    ctx.shadowBlur = Math.max(3, 7 * renderScale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(1, 3 * renderScale);
+    traceRoundedRect(ctx, card, radius);
+    ctx.fillStyle = geom.paperColor;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Directional archival paper gradient (subtle studio light falloff)
   traceRoundedRect(ctx, card, radius);
-  ctx.fillStyle = geom.paperColor;
+  const paperGrad = ctx.createLinearGradient(
+    card.x,
+    card.y,
+    card.x + card.width * 0.85,
+    card.y + card.height
+  );
+  if (isPolaroid) {
+    paperGrad.addColorStop(0, "#FBF9F4");
+    paperGrad.addColorStop(0.55, "#F6F3EC");
+    paperGrad.addColorStop(1, "#ECE7DC");
+  } else {
+    paperGrad.addColorStop(0, "#FDFDFC");
+    paperGrad.addColorStop(0.6, "#F8F7F4");
+    paperGrad.addColorStop(1, "#F0EFEA");
+  }
+  ctx.fillStyle = paperGrad;
   ctx.fill();
 
-  // Crisp subtle paper edge hairline so white instant cards remain distinct on white canvases
-  ctx.shadowColor = "transparent";
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.strokeStyle =
-    geom.styleId === "film-35mm"
-      ? "rgba(255, 255, 255, 0.08)"
-      : "rgba(0, 0, 0, 0.07)";
+  // Clip inside card for tactile paper fiber texture & Polaroid chemical pod seam
+  if (typeof ctx.clip === "function") {
+    ctx.save();
+    traceRoundedRect(ctx, card, radius);
+    ctx.clip();
+
+    const patinaFactor = Math.max(0, Math.min(1, patina / 100));
+    if (patinaFactor > 0.02) {
+      const tile = createPaperTextureTile(701 + paneIndex * 97);
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.globalAlpha = 0.22 + patinaFactor * 0.38;
+      const step = Math.max(80, Math.round(160 * renderScale));
+      for (let ty = card.y; ty < card.y + card.height; ty += step) {
+        for (let tx = card.x; tx < card.x + card.width; tx += step) {
+          ctx.drawImage(tile, tx, ty, step, step);
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+
+      // Subtle warm edge aging along outer perimeter of paper card
+      const edgeGrad = ctx.createRadialGradient(
+        card.x + card.width / 2,
+        card.y + card.height / 2,
+        Math.min(card.width, card.height) * 0.38,
+        card.x + card.width / 2,
+        card.y + card.height / 2,
+        Math.max(card.width, card.height) * 0.72
+      );
+      edgeGrad.addColorStop(0, "rgba(180, 155, 115, 0)");
+      edgeGrad.addColorStop(
+        1,
+        `rgba(155, 132, 96, ${(0.05 + patinaFactor * 0.09).toFixed(3)})`
+      );
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(card.x, card.y, card.width, card.height);
+    }
+
+    // Polaroid 600 subtle embossed developer-pod ridge at very bottom edge
+    if (isPolaroid) {
+      const ridgeY = card.y + card.height - Math.max(2, 6 * renderScale);
+      const ridgeGrad = ctx.createLinearGradient(0, ridgeY - 3, 0, ridgeY + 3);
+      ridgeGrad.addColorStop(0, "rgba(0,0,0,0)");
+      ridgeGrad.addColorStop(0.5, "rgba(90,78,62,0.06)");
+      ridgeGrad.addColorStop(1, "rgba(255,255,255,0.22)");
+      ctx.fillStyle = ridgeGrad;
+      ctx.fillRect(card.x, ridgeY - 3, card.width, 6);
+    }
+    ctx.restore();
+  }
+
+  // Physical card edge bevel: bright top-left highlight + crisp warm bottom-right border
+  traceRoundedRect(ctx, card, radius);
+  ctx.strokeStyle = "rgba(45, 38, 30, 0.11)";
   ctx.lineWidth = Math.max(1, renderScale);
   ctx.stroke();
 
-  // 35mm film sprocket holes
-  if (geom.sprockets.length > 0) {
-    ctx.fillStyle = "#2b2b2b";
-    for (const hole of geom.sprockets) {
-      const sh = scaleRect(hole, renderScale);
-      traceRoundedRect(ctx, sh, Math.max(1, 2.5 * renderScale));
-      ctx.fill();
-    }
+  if (typeof ctx.restore === "function") ctx.restore();
+}
+
+/**
+ * Adds organic scanned-film patina: diagonal glossy emulsion sheen,
+ * delicate hairline micro-scratches, tiny dust specks, and subtle edge falloff.
+ */
+function drawAnalogEmulsionPatina(
+  ctx: CanvasRenderingContext2D,
+  photo: Rect,
+  patina: number,
+  isFilm35mm: boolean,
+  paneIndex: number,
+  renderScale: number
+) {
+  const p = Math.max(0, Math.min(1, patina / 100));
+  if (p <= 0.01) return;
+
+  if (typeof ctx.save === "function") ctx.save();
+  if (typeof ctx.clip === "function") {
+    ctx.beginPath();
+    ctx.rect(photo.x, photo.y, photo.width, photo.height);
+    ctx.clip();
   }
+
+  // 1. Subtle diagonal glossy emulsion reflection (instant prints on scanner glass)
+  if (!isFilm35mm) {
+    const sheen = ctx.createLinearGradient(
+      photo.x,
+      photo.y,
+      photo.x + photo.width * 0.85,
+      photo.y + photo.height * 0.65
+    );
+    sheen.addColorStop(0, `rgba(255, 252, 245, ${(0.06 * p).toFixed(3)})`);
+    sheen.addColorStop(0.32, "rgba(255, 255, 255, 0)");
+    sheen.addColorStop(0.55, `rgba(255, 252, 245, ${(0.035 * p).toFixed(3)})`);
+    sheen.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(photo.x, photo.y, photo.width, photo.height);
+  }
+
+  // 2. Soft organic corner emulsion vignette
+  const vig = ctx.createRadialGradient(
+    photo.x + photo.width / 2,
+    photo.y + photo.height / 2,
+    Math.min(photo.width, photo.height) * 0.36,
+    photo.x + photo.width / 2,
+    photo.y + photo.height / 2,
+    Math.max(photo.width, photo.height) * 0.75
+  );
+  vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vig.addColorStop(1, `rgba(18, 12, 8, ${(0.18 * p).toFixed(3)})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(photo.x, photo.y, photo.width, photo.height);
+
+  // 3. Deterministic hairline micro-scratches & scanner dust specks
+  const rand = mulberry32(4219 + paneIndex * 313);
+  const scratchCount = Math.round(3 + p * 9);
+  for (let i = 0; i < scratchCount; i++) {
+    const sx = photo.x + rand() * photo.width;
+    const sy = photo.y + rand() * photo.height;
+    const angle = (rand() - 0.5) * Math.PI;
+    const len = (14 + rand() * 58) * renderScale;
+    const ex = sx + Math.cos(angle) * len;
+    const ey = sy + Math.sin(angle) * len;
+    const cx = (sx + ex) / 2 + (rand() - 0.5) * 10 * renderScale;
+    const cy = (sy + ey) / 2 + (rand() - 0.5) * 10 * renderScale;
+    const bright = rand() > 0.35;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.strokeStyle = bright
+      ? `rgba(255, 250, 240, ${(0.08 + rand() * 0.14 * p).toFixed(3)})`
+      : `rgba(15, 12, 10, ${(0.07 + rand() * 0.11 * p).toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.5, (0.45 + rand() * 0.6) * renderScale);
+    ctx.stroke();
+  }
+
+  const dustCount = Math.round(10 + p * 32);
+  for (let i = 0; i < dustCount; i++) {
+    const dx = photo.x + rand() * photo.width;
+    const dy = photo.y + rand() * photo.height;
+    const r = Math.max(0.5, (0.45 + rand() * 1.15) * renderScale);
+    const bright = rand() > 0.3;
+    ctx.fillStyle = bright
+      ? `rgba(255, 250, 242, ${(0.14 + rand() * 0.24 * p).toFixed(3)})`
+      : `rgba(20, 16, 12, ${(0.12 + rand() * 0.18 * p).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(dx, dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (typeof ctx.restore === "function") ctx.restore();
 }
 
@@ -129,38 +454,104 @@ function drawInstantFrameOverlay(
   ctx: CanvasRenderingContext2D,
   geom: PaneFrameGeometry,
   caption: string,
+  patina: number,
+  rotated: boolean,
+  paneIndex: number,
   renderScale: number
 ) {
   if (geom.styleId === "gallery") return;
   const photo = scaleRect(geom.photoRect, renderScale);
+  const isFilm35mm = geom.styleId === "film-35mm";
 
   if (typeof ctx.save === "function") ctx.save();
+
+  // Organic emulsion scratches, dust, sheen, and subtle corner falloff
+  drawAnalogEmulsionPatina(ctx, photo, patina, isFilm35mm, paneIndex, renderScale);
+
+  // Physical 3D recessed photo well (deep inset shadow on top/left, bright paper lip on bottom/right)
   if (geom.hasInnerShadow) {
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
-    ctx.lineWidth = Math.max(1, 1.5 * renderScale);
+    const depth = Math.max(3, 8 * renderScale);
+
+    const topShade = ctx.createLinearGradient(0, photo.y, 0, photo.y + depth);
+    topShade.addColorStop(0, "rgba(18, 14, 10, 0.38)");
+    topShade.addColorStop(0.45, "rgba(18, 14, 10, 0.12)");
+    topShade.addColorStop(1, "rgba(18, 14, 10, 0)");
+    ctx.fillStyle = topShade;
+    ctx.fillRect(photo.x, photo.y, photo.width, depth);
+
+    const leftShade = ctx.createLinearGradient(photo.x, 0, photo.x + depth, 0);
+    leftShade.addColorStop(0, "rgba(18, 14, 10, 0.30)");
+    leftShade.addColorStop(0.5, "rgba(18, 14, 10, 0.08)");
+    leftShade.addColorStop(1, "rgba(18, 14, 10, 0)");
+    ctx.fillStyle = leftShade;
+    ctx.fillRect(photo.x, photo.y, depth, photo.height);
+
+    // Subtle crisp paper lip bevel on bottom & right edge of aperture
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.lineWidth = Math.max(1, 1.2 * renderScale);
+    ctx.beginPath();
+    ctx.moveTo(photo.x, photo.y + photo.height + 0.5);
+    ctx.lineTo(photo.x + photo.width + 0.5, photo.y + photo.height + 0.5);
+    ctx.lineTo(photo.x + photo.width + 0.5, photo.y);
+    ctx.stroke();
+
+    // Crisp hairline dark frame cut
+    ctx.strokeStyle = "rgba(22, 18, 14, 0.22)";
+    ctx.lineWidth = Math.max(0.75, renderScale);
     ctx.strokeRect(
       photo.x + 0.5,
       photo.y + 0.5,
       Math.max(1, photo.width - 1),
       Math.max(1, photo.height - 1)
     );
-  }
+  } else if (isFilm35mm) {
+    // Organic darkroom negative-carrier soft film-gate border + faint halation edge
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+    ctx.lineWidth = Math.max(1.5, 2.5 * renderScale);
+    ctx.strokeRect(photo.x, photo.y, photo.width, photo.height);
 
-  const trimmed = caption.trim();
-  if (trimmed && geom.chinRect && typeof ctx.fillText === "function") {
-    const chin = scaleRect(geom.chinRect, renderScale);
-    const fontSize = Math.max(9, Math.round(chin.height * 0.24));
-    ctx.fillStyle = geom.captionColor;
-    ctx.font = `500 ${fontSize}px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      trimmed,
-      chin.x + chin.width / 2,
-      chin.y + chin.height * 0.52,
-      chin.width * 0.92
+    ctx.strokeStyle = "rgba(218, 138, 60, 0.14)";
+    ctx.lineWidth = Math.max(0.75, renderScale);
+    ctx.strokeRect(
+      photo.x - 1,
+      photo.y - 1,
+      photo.width + 2,
+      photo.height + 2
     );
   }
+
+  // Refined, understated editorial caption (small tracked archival typography)
+  const trimmed = caption.trim();
+  if (trimmed && geom.chinRect && !isFilm35mm && typeof ctx.fillText === "function") {
+    const chin = scaleRect(geom.chinRect, renderScale);
+    const axisSpan = rotated ? chin.width : chin.height;
+    const fontSize = Math.max(
+      8,
+      Math.min(Math.round(17 * renderScale), Math.round(axisSpan * 0.135))
+    );
+    const label = trimmed.toUpperCase().split("").join("\u200A");
+
+    ctx.save();
+    ctx.fillStyle = "rgba(42, 38, 34, 0.62)";
+    ctx.font = `400 ${fontSize}px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    if (rotated) {
+      ctx.translate(chin.x + chin.width * 0.54, chin.y + chin.height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(label, 0, 0, chin.height * 0.84);
+    } else {
+      ctx.fillText(
+        label,
+        chin.x + chin.width / 2,
+        chin.y + chin.height * 0.56,
+        chin.width * 0.84
+      );
+    }
+    ctx.restore();
+  }
+
   if (typeof ctx.restore === "function") ctx.restore();
 }
 
@@ -177,34 +568,61 @@ function drawFilmGrain(
   const params = computeCanvasGrainParams(grain, width, height, renderScale);
   if (!params.enabled) return;
 
-  const offscreen = document.createElement("canvas");
-  offscreen.width = params.noiseWidth;
-  offscreen.height = params.noiseHeight;
-  const octx = offscreen.getContext("2d");
-  if (!octx) return;
+  // Midtone soft-light tile + subtle translucent luminance tile (so grain is felt in deep blacks & white mats too)
+  const softTile = document.createElement("canvas");
+  softTile.width = params.noiseWidth;
+  softTile.height = params.noiseHeight;
+  const sctx = softTile.getContext("2d");
+  if (!sctx) return;
 
-  const imgData = octx.createImageData(params.noiseWidth, params.noiseHeight);
+  const directTile = document.createElement("canvas");
+  directTile.width = params.noiseWidth;
+  directTile.height = params.noiseHeight;
+  const dctx = directTile.getContext("2d");
+
+  const imgData = sctx.createImageData(params.noiseWidth, params.noiseHeight);
   const data = imgData.data;
+  const directImg = dctx
+    ? dctx.createImageData(params.noiseWidth, params.noiseHeight)
+    : null;
+  const ddata = directImg ? directImg.data : null;
   const rand = mulberry32(GRAIN_SEED);
 
   for (let i = 0; i < data.length; i += 4) {
-    const g1 = (rand() + rand() + rand() - 1.5) * 1.15;
+    const g1 = (rand() + rand() + rand() - 1.5) * 1.25;
     if (params.monochrome) {
       const v = clampByte(128 + g1 * params.strength);
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v;
+      if (ddata) {
+        ddata[i] = g1 >= 0 ? 255 : 0;
+        ddata[i + 1] = g1 >= 0 ? 255 : 0;
+        ddata[i + 2] = g1 >= 0 ? 255 : 0;
+        ddata[i + 3] = clampByte(Math.abs(g1) * params.strength * 0.42);
+      }
     } else {
-      const g2 = (rand() + rand() + rand() - 1.5) * 1.15;
-      const g3 = (rand() + rand() + rand() - 1.5) * 1.15;
+      const g2 = (rand() + rand() + rand() - 1.5) * 1.25;
+      const g3 = (rand() + rand() + rand() - 1.5) * 1.25;
       data[i] = clampByte(128 + g1 * params.strength);
       data[i + 1] = clampByte(128 + g2 * params.strength);
       data[i + 2] = clampByte(128 + g3 * params.strength);
+      if (ddata) {
+        ddata[i] = clampByte(128 + g1 * params.strength * 1.4);
+        ddata[i + 1] = clampByte(128 + g2 * params.strength * 1.4);
+        ddata[i + 2] = clampByte(128 + g3 * params.strength * 1.4);
+        ddata[i + 3] = clampByte(
+          ((Math.abs(g1) + Math.abs(g2) + Math.abs(g3)) / 3) *
+            params.strength *
+            0.42
+        );
+      }
     }
     data[i + 3] = 255;
   }
 
-  octx.putImageData(imgData, 0, 0);
+  sctx.putImageData(imgData, 0, 0);
+  if (dctx && directImg) dctx.putImageData(directImg, 0, 0);
 
   if (typeof ctx.save === "function") ctx.save();
   if (clipRects && clipRects.length > 0 && typeof ctx.clip === "function") {
@@ -214,18 +632,31 @@ function drawFilmGrain(
     }
     ctx.clip();
   }
-  ctx.globalCompositeOperation = "soft-light";
-  ctx.globalAlpha = params.alpha;
-  ctx.imageSmoothingEnabled = params.smooth;
 
-  // Tile bounded noise canvas across output to keep memory <= 1 MB at any export size
+  ctx.imageSmoothingEnabled = params.smooth;
   const tileW = Math.max(1, Math.round(params.noiseWidth * params.grainScale));
   const tileH = Math.max(1, Math.round(params.noiseHeight * params.grainScale));
+
+  // Pass 1: Organic midtone soft-light grain
+  ctx.globalCompositeOperation = "soft-light";
+  ctx.globalAlpha = params.alpha;
   for (let ty = 0; ty < height; ty += tileH) {
     for (let tx = 0; tx < width; tx += tileW) {
-      ctx.drawImage(offscreen, tx, ty, tileW, tileH);
+      ctx.drawImage(softTile, tx, ty, tileW, tileH);
     }
   }
+
+  // Pass 2: Subtle direct micro-grain so shadows, pure blacks & white mats also carry film texture
+  if (dctx) {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = params.alpha * 0.45;
+    for (let ty = 0; ty < height; ty += tileH) {
+      for (let tx = 0; tx < width; tx += tileW) {
+        ctx.drawImage(directTile, tx, ty, tileW, tileH);
+      }
+    }
+  }
+
   if (typeof ctx.restore === "function") ctx.restore();
 }
 
@@ -335,9 +766,11 @@ export function renderLayoutToCanvas(
   const frameStyle = config.frame?.style ?? "gallery";
   const showShadow = config.frame?.showShadow ?? true;
   const caption = config.frame?.caption ?? "";
+  const patina = config.frame?.patina ?? 45;
+  const rotated = Boolean(config.frame?.rotated);
 
   const frameGeoms = layout.panes.map((pane) =>
-    computePaneFrameGeometry(pane, frameStyle)
+    computePaneFrameGeometry(pane, frameStyle, rotated)
   );
   const scaledCards = frameGeoms.map((g) => scaleRect(g.cardRect, renderScale));
   const drawnPhotoRects: Rect[] = [];
@@ -352,7 +785,7 @@ export function renderLayoutToCanvas(
         : paneState?.photoId;
     const img = sourceId ? loadedImages.get(sourceId) : undefined;
 
-    drawInstantFrameBackdrop(ctx, geom, showShadow, renderScale);
+    drawInstantFrameBackdrop(ctx, geom, showShadow, patina, i, renderScale);
 
     const photoRect = drawPaneContent(
       ctx,
@@ -366,7 +799,15 @@ export function renderLayoutToCanvas(
     );
     if (photoRect) drawnPhotoRects.push(photoRect);
 
-    drawInstantFrameOverlay(ctx, geom, caption, renderScale);
+    drawInstantFrameOverlay(
+      ctx,
+      geom,
+      caption,
+      patina,
+      rotated,
+      i,
+      renderScale
+    );
 
     if (layout.keylinePx > 0) {
       const strokeW = Math.max(1, layout.keylinePx * renderScale);

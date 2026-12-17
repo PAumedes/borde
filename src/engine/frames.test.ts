@@ -49,6 +49,12 @@ describe("instant & film photo frame geometry", () => {
     expect(mini.photoRect.height).toBeGreaterThan(mini.photoRect.width);
     expect(square.photoRect.width / square.photoRect.height).toBeCloseTo(1, 2);
     expect(wide.photoRect.width).toBeGreaterThan(wide.photoRect.height);
+
+    // Rotated Instax Wide switches from landscape (99x62) to portrait (62x99)
+    const wideRotated = computePaneFrameGeometry(pane, "instax-wide", true);
+    expect(wideRotated.photoRect.height).toBeGreaterThan(
+      wideRotated.photoRect.width
+    );
   });
 
   it("generates top and bottom sprocket holes inside the rebate for 35mm film", () => {
