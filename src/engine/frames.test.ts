@@ -57,18 +57,25 @@ describe("instant & film photo frame geometry", () => {
     );
   });
 
-  it("generates top and bottom sprocket holes inside the rebate for 35mm film", () => {
-    const film = computePaneFrameGeometry(pane, "film-35mm");
-    expect(film.sprockets.length).toBeGreaterThanOrEqual(8);
-    for (const hole of film.sprockets) {
-      expect(hole.x).toBeGreaterThanOrEqual(film.cardRect.x);
-      expect(hole.y).toBeGreaterThanOrEqual(film.cardRect.y);
-      expect(hole.x + hole.width).toBeLessThanOrEqual(
-        film.cardRect.x + film.cardRect.width + 0.01
-      );
-      expect(hole.y + hole.height).toBeLessThanOrEqual(
-        film.cardRect.y + film.cardRect.height + 0.01
-      );
+  it("generates authentic 35mm (16 holes) and wider 70mm cinema (24 holes) sprockets inside the rebate", () => {
+    const film35 = computePaneFrameGeometry(pane, "film-35mm");
+    const film70 = computePaneFrameGeometry(pane, "film-70mm");
+    expect(film35.sprockets).toHaveLength(16);
+    expect(film70.sprockets).toHaveLength(24);
+    expect(film70.photoRect.width / film70.photoRect.height).toBeGreaterThan(
+      film35.photoRect.width / film35.photoRect.height
+    );
+    for (const film of [film35, film70]) {
+      for (const hole of film.sprockets) {
+        expect(hole.x).toBeGreaterThanOrEqual(film.cardRect.x);
+        expect(hole.y).toBeGreaterThanOrEqual(film.cardRect.y);
+        expect(hole.x + hole.width).toBeLessThanOrEqual(
+          film.cardRect.x + film.cardRect.width + 0.01
+        );
+        expect(hole.y + hole.height).toBeLessThanOrEqual(
+          film.cardRect.y + film.cardRect.height + 0.01
+        );
+      }
     }
   });
 

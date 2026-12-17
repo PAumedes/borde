@@ -105,16 +105,19 @@ function createPaperTextureTile(seed: number): HTMLCanvasElement {
 }
 
 /**
- * Renders a realistic flatbed-scanned 35mm film strip with true punched-out
- * backlit sprockets and glowing Kodak-style amber rebate edge markings.
+ * Renders a realistic flatbed-scanned 35mm or 70mm cinema film strip with
+ * organic rebate grain, delicate punched-out KS-1870 sprockets, DX optical
+ * barcode ticks, and glowing amber-gold Kodak/Eastman edge markings.
  */
-function drawFilm35mmBackdrop(
+function drawFilmStripBackdrop(
   ctx: CanvasRenderingContext2D,
   geom: PaneFrameGeometry,
   showShadow: boolean,
+  patina: number,
   paneIndex: number,
   renderScale: number
 ) {
+  const is70 = geom.styleId === "film-70mm";
   const card = scaleRect(geom.cardRect, renderScale);
   const pad = Math.ceil(24 * renderScale);
   const offW = Math.max(1, Math.ceil(card.width + pad * 2));
@@ -132,35 +135,78 @@ function drawFilm35mmBackdrop(
     height: card.height,
   };
 
-  // Rich warm dark celluloid base gradient (never flat black)
+  // Rich warm-brown/charcoal scanned celluloid base (subtle orange-mask tint)
   const baseGrad = octx.createLinearGradient(
     localCard.x,
     localCard.y,
     localCard.x,
     localCard.y + localCard.height
   );
-  baseGrad.addColorStop(0, "#14110F");
-  baseGrad.addColorStop(0.14, "#0C0A09");
-  baseGrad.addColorStop(0.86, "#0B0908");
-  baseGrad.addColorStop(1, "#161210");
-  traceRoundedRect(octx, localCard, Math.max(1, 2 * renderScale));
+  baseGrad.addColorStop(0, "#1A1410");
+  baseGrad.addColorStop(0.12, "#0E0B09");
+  baseGrad.addColorStop(0.5, "#0B0908");
+  baseGrad.addColorStop(0.88, "#0F0C0A");
+  baseGrad.addColorStop(1, "#1B1511");
+  traceRoundedRect(octx, localCard, Math.max(1, 1.5 * renderScale));
   octx.fillStyle = baseGrad;
   octx.fill();
 
-  // Subtle horizontal emulsion sheen across rebate rails
-  const sheenGrad = octx.createLinearGradient(
+  // Subtle tactile emulsion grain across the dark rebate so it never looks like flat vector black
+  const p = Math.max(0.15, Math.min(1, patina / 100));
+  const rebateTile = createPaperTextureTile(919 + paneIndex * 53);
+  octx.save();
+  traceRoundedRect(octx, localCard, Math.max(1, 1.5 * renderScale));
+  octx.clip();
+  octx.globalCompositeOperation = "soft-light";
+  octx.globalAlpha = 0.25 + p * 0.35;
+  const step = Math.max(80, Math.round(160 * renderScale));
+  for (let ty = localCard.y; ty < localCard.y + localCard.height; ty += step) {
+    for (let tx = localCard.x; tx < localCard.x + localCard.width; tx += step) {
+      octx.drawImage(rebateTile, tx, ty, step, step);
+    }
+  }
+  octx.globalCompositeOperation = "source-over";
+  octx.globalAlpha = 1;
+
+  // Faint warm anti-halation edge sheen along top & bottom rails
+  const halation = octx.createLinearGradient(
     localCard.x,
     localCard.y,
     localCard.x + localCard.width,
     localCard.y + localCard.height
   );
-  sheenGrad.addColorStop(0, "rgba(255, 224, 185, 0.05)");
-  sheenGrad.addColorStop(0.5, "rgba(0, 0, 0, 0)");
-  sheenGrad.addColorStop(1, "rgba(210, 145, 85, 0.04)");
-  octx.fillStyle = sheenGrad;
+  halation.addColorStop(0, "rgba(218, 134, 58, 0.06)");
+  halation.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+  halation.addColorStop(1, "rgba(196, 118, 48, 0.05)");
+  octx.fillStyle = halation;
   octx.fillRect(localCard.x, localCard.y, localCard.width, localCard.height);
 
-  // Punch TRUE transparent KS-1870 sprocket perforations so canvas background shows through
+  // Subtle vertical inter-frame edge lines on left & right showing adjacent film frames
+  octx.strokeStyle = "rgba(255, 224, 188, 0.055)";
+  octx.lineWidth = Math.max(1, renderScale);
+  const sideGap = localCard.width * 0.018;
+  octx.beginPath();
+  octx.moveTo(localCard.x + sideGap, localCard.y);
+  octx.lineTo(localCard.x + sideGap, localCard.y + localCard.height);
+  octx.moveTo(localCard.x + localCard.width - sideGap, localCard.y);
+  octx.lineTo(localCard.x + localCard.width - sideGap, localCard.y + localCard.height);
+  octx.stroke();
+
+  // 70mm cinema magnetic sound-stripe / optical timecode track along outer top & bottom edges
+  if (is70) {
+    const stripeH = Math.max(1.5, 2.5 * renderScale);
+    octx.fillStyle = "rgba(138, 76, 36, 0.28)";
+    octx.fillRect(localCard.x, localCard.y + stripeH, localCard.width, stripeH);
+    octx.fillRect(
+      localCard.x,
+      localCard.y + localCard.height - stripeH * 2,
+      localCard.width,
+      stripeH
+    );
+  }
+  octx.restore();
+
+  // Punch TRUE transparent KS-1870 sprocket perforations so canvas background shines through
   octx.save();
   octx.globalCompositeOperation = "destination-out";
   for (const hole of geom.sprockets) {
@@ -171,16 +217,16 @@ function drawFilm35mmBackdrop(
       width: sh.width,
       height: sh.height,
     };
-    traceRoundedRect(octx, localHole, Math.max(1.5, localHole.width * 0.24));
+    traceRoundedRect(octx, localHole, Math.max(1.2, localHole.width * 0.26));
     octx.fillStyle = "#000000";
     octx.fill();
   }
   octx.restore();
 
-  // Subtle physical cut-edge rim inside each sprocket hole
+  // Delicate cut-edge film rim inside each sprocket hole
   octx.save();
-  octx.strokeStyle = "rgba(255, 232, 200, 0.14)";
-  octx.lineWidth = Math.max(0.75, 0.9 * renderScale);
+  octx.strokeStyle = "rgba(255, 224, 184, 0.16)";
+  octx.lineWidth = Math.max(0.6, 0.8 * renderScale);
   for (const hole of geom.sprockets) {
     const sh = scaleRect(hole, renderScale);
     const localHole: Rect = {
@@ -189,44 +235,77 @@ function drawFilm35mmBackdrop(
       width: sh.width,
       height: sh.height,
     };
-    traceRoundedRect(octx, localHole, Math.max(1.5, localHole.width * 0.24));
+    traceRoundedRect(octx, localHole, Math.max(1.2, localHole.width * 0.26));
     octx.stroke();
   }
   octx.restore();
 
-  // Authentic exposed Kodak-amber edge markings with soft halation glow
+  // Authentic exposed Kodak / Eastman amber edge markings & DX optical barcode ticks
   const photo = scaleRect(geom.photoRect, renderScale);
   const topBandH = Math.max(8, photo.y - card.y);
-  const markSize = Math.max(6, Math.round(topBandH * 0.19));
+  const markSize = Math.max(6, Math.round(topBandH * 0.17));
   if (typeof octx.fillText === "function" && markSize >= 6) {
     octx.save();
-    octx.fillStyle = "rgba(222, 146, 64, 0.82)";
-    octx.shadowColor = "rgba(222, 132, 42, 0.55)";
-    octx.shadowBlur = Math.max(2, 4 * renderScale);
+    octx.fillStyle = "rgba(226, 150, 68, 0.78)";
+    octx.shadowColor = "rgba(226, 134, 42, 0.55)";
+    octx.shadowBlur = Math.max(2, 4.5 * renderScale);
     octx.font = `600 ${markSize}px "Inter", ui-monospace, SFMono-Regular, monospace`;
     octx.textBaseline = "middle";
 
-    const frameNum = 24 + paneIndex;
-    const topTextY = localCard.y + topBandH * 0.88;
-    const bottomTextY =
-      localCard.y + localCard.height - topBandH * 0.88;
+    const frameNum = (is70 ? 18 : 24) + paneIndex;
+    const topTextY = localCard.y + topBandH * 0.78;
+    const bottomTextY = localCard.y + localCard.height - topBandH * 0.78;
 
     octx.textAlign = "left";
-    octx.fillText("KODAK PORTRA 400", localCard.x + localCard.width * 0.05, topTextY);
+    octx.fillText(
+      is70 ? "EASTMAN 70MM · 5219 500T" : "KODAK PORTRA 400",
+      localCard.x + localCard.width * 0.055,
+      topTextY
+    );
     octx.textAlign = "right";
-    octx.fillText(`▸ ${frameNum}A`, localCard.x + localCard.width * 0.95, topTextY);
+    octx.fillText(
+      is70 ? `▸ ${frameNum}  KEYKODE` : `▸ ${frameNum}A`,
+      localCard.x + localCard.width * 0.945,
+      topTextY
+    );
 
     octx.textAlign = "left";
-    octx.fillText(`${frameNum}`, localCard.x + localCard.width * 0.05, bottomTextY);
+    octx.fillText(
+      is70 ? `65MM  00${frameNum}` : `${frameNum}`,
+      localCard.x + localCard.width * 0.055,
+      bottomTextY
+    );
     octx.textAlign = "right";
-    octx.fillText("5052  EPP", localCard.x + localCard.width * 0.95, bottomTextY);
+    octx.fillText(
+      is70 ? "SAFETY FILM 5-PERF" : "5052  EPP",
+      localCard.x + localCard.width * 0.945,
+      bottomTextY
+    );
+
+    // Subtle DX optical barcode ticks along bottom-center rebate
+    const tickY = bottomTextY - markSize * 0.35;
+    const tickH = Math.max(2, markSize * 0.65);
+    const tickStart = localCard.x + localCard.width * 0.42;
+    const pattern = [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1];
+    octx.shadowBlur = 1.5;
+    octx.fillStyle = "rgba(226, 150, 68, 0.48)";
+    for (let t = 0; t < pattern.length; t++) {
+      if (pattern[t]) {
+        octx.fillRect(
+          tickStart + t * Math.max(2, 3.2 * renderScale),
+          tickY,
+          Math.max(1, 1.5 * renderScale),
+          tickH
+        );
+      }
+    }
     octx.restore();
   }
 
-  // Composite the punched film strip onto the main canvas with soft studio shadow
+  // Composite punched film strip onto main canvas with soft studio shadow
   if (typeof ctx.save === "function") ctx.save();
   if (showShadow) {
-    ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
     ctx.shadowBlur = Math.max(8, 22 * renderScale);
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = Math.max(2, 8 * renderScale);
@@ -244,8 +323,8 @@ function drawInstantFrameBackdrop(
   renderScale: number
 ) {
   if (geom.styleId === "gallery") return;
-  if (geom.styleId === "film-35mm") {
-    drawFilm35mmBackdrop(ctx, geom, showShadow, paneIndex, renderScale);
+  if (geom.styleId === "film-35mm" || geom.styleId === "film-70mm") {
+    drawFilmStripBackdrop(ctx, geom, showShadow, patina, paneIndex, renderScale);
     return;
   }
 
@@ -461,12 +540,13 @@ function drawInstantFrameOverlay(
 ) {
   if (geom.styleId === "gallery") return;
   const photo = scaleRect(geom.photoRect, renderScale);
-  const isFilm35mm = geom.styleId === "film-35mm";
+  const isFilmStrip =
+    geom.styleId === "film-35mm" || geom.styleId === "film-70mm";
 
   if (typeof ctx.save === "function") ctx.save();
 
   // Organic emulsion scratches, dust, sheen, and subtle corner falloff
-  drawAnalogEmulsionPatina(ctx, photo, patina, isFilm35mm, paneIndex, renderScale);
+  drawAnalogEmulsionPatina(ctx, photo, patina, isFilmStrip, paneIndex, renderScale);
 
   // Physical 3D recessed photo well (deep inset shadow on top/left, bright paper lip on bottom/right)
   if (geom.hasInnerShadow) {
@@ -504,50 +584,89 @@ function drawInstantFrameOverlay(
       Math.max(1, photo.width - 1),
       Math.max(1, photo.height - 1)
     );
-  } else if (isFilm35mm) {
-    // Organic darkroom negative-carrier soft film-gate border + faint halation edge
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
-    ctx.lineWidth = Math.max(1.5, 2.5 * renderScale);
-    ctx.strokeRect(photo.x, photo.y, photo.width, photo.height);
+  } else if (isFilmStrip) {
+    // Organic soft-focus darkroom negative-carrier film gate (slightly rounded organic corners + feathered mask)
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = Math.max(2, 5 * renderScale);
+    traceRoundedRect(ctx, photo, Math.max(2, 3.5 * renderScale));
+    ctx.strokeStyle = "rgba(8, 6, 5, 0.92)";
+    ctx.lineWidth = Math.max(2.5, 4.5 * renderScale);
+    ctx.stroke();
 
-    ctx.strokeStyle = "rgba(218, 138, 60, 0.14)";
-    ctx.lineWidth = Math.max(0.75, renderScale);
-    ctx.strokeRect(
-      photo.x - 1,
-      photo.y - 1,
-      photo.width + 2,
-      photo.height + 2
+    // Faint warm orange-mask halation glow right inside the darkroom gate
+    ctx.shadowBlur = 0;
+    traceRoundedRect(
+      ctx,
+      {
+        x: photo.x - 1,
+        y: photo.y - 1,
+        width: photo.width + 2,
+        height: photo.height + 2,
+      },
+      Math.max(2, 4 * renderScale)
     );
+    ctx.strokeStyle = "rgba(218, 134, 54, 0.16)";
+    ctx.lineWidth = Math.max(0.75, renderScale);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Refined, understated editorial caption (small tracked archival typography)
+  // Authentic fine-tip permanent marker (Sharpie) handwritten caption simulation
   const trimmed = caption.trim();
-  if (trimmed && geom.chinRect && !isFilm35mm && typeof ctx.fillText === "function") {
+  if (trimmed && geom.chinRect && !isFilmStrip && typeof ctx.fillText === "function") {
     const chin = scaleRect(geom.chinRect, renderScale);
     const axisSpan = rotated ? chin.width : chin.height;
     const fontSize = Math.max(
-      8,
-      Math.min(Math.round(17 * renderScale), Math.round(axisSpan * 0.135))
+      14,
+      Math.min(Math.round(38 * renderScale), Math.round(axisSpan * 0.34))
     );
-    const label = trimmed.toUpperCase().split("").join("\u200A");
 
     ctx.save();
-    ctx.fillStyle = "rgba(42, 38, 34, 0.62)";
-    ctx.font = `400 ${fontSize}px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    ctx.textAlign = "center";
+    ctx.font = `600 ${fontSize}px "Caveat", "Segoe Script", "Bradley Hand", cursive`;
     ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    const chars = Array.from(trimmed);
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const totalW = widths.reduce((sum, w) => sum + w, 0);
+    const maxW = (rotated ? chin.height : chin.width) * 0.86;
+    const fitScale = totalW > maxW && totalW > 0 ? maxW / totalW : 1;
+
+    const rand = mulberry32(8191 + paneIndex * 131 + trimmed.length * 17);
+    const baseTilt = -0.022 + (rand() - 0.5) * 0.012;
 
     if (rotated) {
-      ctx.translate(chin.x + chin.width * 0.54, chin.y + chin.height / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText(label, 0, 0, chin.height * 0.84);
+      ctx.translate(chin.x + chin.width * 0.52, chin.y + chin.height / 2);
+      ctx.rotate(-Math.PI / 2 + baseTilt);
     } else {
-      ctx.fillText(
-        label,
-        chin.x + chin.width / 2,
-        chin.y + chin.height * 0.56,
-        chin.width * 0.84
-      );
+      ctx.translate(chin.x + chin.width / 2, chin.y + chin.height * 0.52);
+      ctx.rotate(baseTilt);
+    }
+    ctx.scale(fitScale, fitScale);
+
+    let cursorX = -totalW / 2;
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const cw = widths[i];
+      const jitterY = (rand() - 0.5) * 2.2 * renderScale;
+      const jitterRot = (rand() - 0.5) * 0.045;
+      const pressure = 0.78 + rand() * 0.14;
+
+      ctx.save();
+      ctx.translate(cursorX + cw / 2, jitterY);
+      ctx.rotate(jitterRot);
+
+      // Soft alcohol-ink bleed under-stroke
+      ctx.fillStyle = `rgba(34, 31, 36, ${(pressure * 0.26).toFixed(3)})`;
+      ctx.fillText(ch, -cw / 2 + 0.6 * renderScale, 0.5 * renderScale);
+
+      // Core archival permanent marker ink stroke
+      ctx.fillStyle = `rgba(24, 23, 28, ${pressure.toFixed(3)})`;
+      ctx.fillText(ch, -cw / 2, 0);
+      ctx.restore();
+
+      cursorX += cw;
     }
     ctx.restore();
   }

@@ -44,7 +44,8 @@ export type FrameStyleId =
   | "instax-mini"
   | "instax-square"
   | "instax-wide"
-  | "film-35mm";
+  | "film-35mm"
+  | "film-70mm";
 
 export interface FrameConfig {
   style: FrameStyleId;

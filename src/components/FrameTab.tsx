@@ -64,6 +64,14 @@ function FrameStyleGlyph({ id }: { id: FrameStyleId }) {
       </svg>
     );
   }
+  if (id === "film-70mm") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="1.5" y="6" width="25" height="16" rx="1" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="4" y="9" width="20" height="10" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
       <rect x="2" y="4" width="24" height="20" rx="1" fill="currentColor" opacity="0.22" stroke="currentColor" strokeWidth="1.4" />
@@ -122,6 +130,8 @@ export function FrameTab({
   };
 
   const isInstantFrame = frame.style !== "gallery";
+  const isFilmStrip =
+    frame.style === "film-35mm" || frame.style === "film-70mm";
 
   return (
     <>
@@ -165,7 +175,7 @@ export function FrameTab({
               />
             </label>
 
-            {frame.style !== "film-35mm" && (
+            {!isFilmStrip && (
               <label className="field">
                 <span>{t("frame.caption")}</span>
                 <input
@@ -179,7 +189,7 @@ export function FrameTab({
               </label>
             )}
 
-            {frame.style !== "film-35mm" && (
+            {!isFilmStrip && (
               <label className="checkbox-row">
                 <input
                   type="checkbox"

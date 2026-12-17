@@ -101,14 +101,29 @@ export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
       },
       {
         id: "film-35mm",
-        cardWidthMm: null,
-        cardHeightMm: null,
-        topRatio: 0.11,
-        sideRatio: 0.035,
-        bottomRatio: 0.11,
-        cornerRadiusRatio: 0.004,
-        paperColor: "#121212",
-        captionColor: "#C89B54",
+        // Authentic 35mm film strip: 35mm tall × ~40mm single-frame pitch with KS-1870 sprockets
+        cardWidthMm: 40,
+        cardHeightMm: 35,
+        topRatio: 0.145,
+        sideRatio: 0.045,
+        bottomRatio: 0.145,
+        cornerRadiusRatio: 0.002,
+        paperColor: "#0D0B0A",
+        captionColor: "#D88E42",
+        hasDropShadow: true,
+        hasInnerShadow: false,
+      },
+      {
+        id: "film-70mm",
+        // Authentic 70mm cinema film (5-perf 65/70mm): panoramic gate with finer cinema perforations
+        cardWidthMm: 70,
+        cardHeightMm: 44,
+        topRatio: 0.135,
+        sideRatio: 0.055,
+        bottomRatio: 0.135,
+        cornerRadiusRatio: 0.002,
+        paperColor: "#0B0A09",
+        captionColor: "#D89A48",
         hasDropShadow: true,
         hasInnerShadow: false,
       },
@@ -139,16 +154,24 @@ function fitCardInsidePane(pane: Rect, cardAspect: number): Rect {
   };
 }
 
-function computeFilmSprockets(cardRect: Rect, bandHeight: number): Rect[] {
-  const holeHeight = Math.max(2, bandHeight * 0.48);
-  const holeWidth = Math.max(2, holeHeight * 0.72);
-  const pitch = Math.max(holeWidth * 2.1, cardRect.width / 8);
-  const count = Math.max(4, Math.floor((cardRect.width - holeWidth) / pitch));
-  const totalSpan = (count - 1) * pitch + holeWidth;
-  const startX = cardRect.x + (cardRect.width - totalSpan) / 2;
-  const topY = cardRect.y + (bandHeight - holeHeight) / 2;
+function computeFilmSprockets(
+  cardRect: Rect,
+  bandHeight: number,
+  gauge: "35mm" | "70mm"
+): Rect[] {
+  // Authentic KS-1870 perforations are delicate & well-proportioned, never chunky squares
+  const is70 = gauge === "70mm";
+  const holeHeight = Math.max(2, bandHeight * (is70 ? 0.34 : 0.38));
+  const holeWidth = Math.max(2, holeHeight * (is70 ? 0.78 : 0.72));
+  const count = is70 ? 12 : 8;
+  const sideInset = cardRect.width * 0.045;
+  const usableW = Math.max(holeWidth * count, cardRect.width - sideInset * 2);
+  const pitch = count > 1 ? (usableW - holeWidth) / (count - 1) : 0;
+  const startX = cardRect.x + sideInset;
+  // Position perforations closer to the outer film edges, leaving room for amber rebate text
+  const topY = cardRect.y + bandHeight * 0.16;
   const bottomY =
-    cardRect.y + cardRect.height - bandHeight + (bandHeight - holeHeight) / 2;
+    cardRect.y + cardRect.height - bandHeight * 0.16 - holeHeight;
 
   const holes: Rect[] = [];
   for (let i = 0; i < count; i++) {
@@ -247,8 +270,10 @@ export function computePaneFrameGeometry(
 
   const sprockets =
     styleId === "film-35mm"
-      ? computeFilmSprockets(cardRect, cardRect.height * def.topRatio)
-      : [];
+      ? computeFilmSprockets(cardRect, cardRect.height * def.topRatio, "35mm")
+      : styleId === "film-70mm"
+        ? computeFilmSprockets(cardRect, cardRect.height * def.topRatio, "70mm")
+        : [];
 
   return {
     styleId,
