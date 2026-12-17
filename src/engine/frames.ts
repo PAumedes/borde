@@ -100,30 +100,44 @@ export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
         hasInnerShadow: true,
       },
       {
+        id: "diapo-ektachrome",
+        // Classic 35mm Kodak Ektachrome cardboard slide mount: 50 × 50 mm square, 36 × 24 mm aperture
+        cardWidthMm: 50,
+        cardHeightMm: 50,
+        topRatio: 13 / 50,
+        sideRatio: 7 / 50,
+        bottomRatio: 13 / 50,
+        cornerRadiusRatio: 0.032,
+        paperColor: "#ECE8DF",
+        captionColor: "#3D3A36",
+        hasDropShadow: true,
+        hasInnerShadow: true,
+      },
+      {
         id: "film-35mm",
-        // Authentic 35mm film strip: 35mm tall × ~40mm single-frame pitch with KS-1870 sprockets
-        cardWidthMm: 40,
+        // Full-width continuous 35mm Kodak Portra 400 strip (35mm tall, 36×24mm 3:2 gate)
+        cardWidthMm: 52,
         cardHeightMm: 35,
-        topRatio: 0.145,
-        sideRatio: 0.045,
-        bottomRatio: 0.145,
-        cornerRadiusRatio: 0.002,
-        paperColor: "#0D0B0A",
-        captionColor: "#D88E42",
+        topRatio: 0.165,
+        sideRatio: 0.04,
+        bottomRatio: 0.165,
+        cornerRadiusRatio: 0,
+        paperColor: "#0B0907",
+        captionColor: "#F0B67A",
         hasDropShadow: true,
         hasInnerShadow: false,
       },
       {
         id: "film-70mm",
-        // Authentic 70mm cinema film (5-perf 65/70mm): panoramic gate with finer cinema perforations
-        cardWidthMm: 70,
-        cardHeightMm: 44,
-        topRatio: 0.135,
-        sideRatio: 0.055,
-        bottomRatio: 0.135,
-        cornerRadiusRatio: 0.002,
-        paperColor: "#0B0A09",
-        captionColor: "#D89A48",
+        // Full-width continuous 70mm cinema strip (panoramic 5-perf 65/70mm gate)
+        cardWidthMm: 78,
+        cardHeightMm: 40,
+        topRatio: 0.155,
+        sideRatio: 0.045,
+        bottomRatio: 0.155,
+        cornerRadiusRatio: 0,
+        paperColor: "#0A0908",
+        captionColor: "#F0B67A",
         hasDropShadow: true,
         hasInnerShadow: false,
       },
@@ -159,19 +173,20 @@ function computeFilmSprockets(
   bandHeight: number,
   gauge: "35mm" | "70mm"
 ): Rect[] {
-  // Authentic KS-1870 perforations are delicate & well-proportioned, never chunky squares
+  // Authentic Kodak Portra 400 / Eastman 70mm layout:
+  // Text & DX barcodes sit on the OUTER edge; tall rounded sprockets sit INSIDE between text and photo
   const is70 = gauge === "70mm";
-  const holeHeight = Math.max(2, bandHeight * (is70 ? 0.34 : 0.38));
-  const holeWidth = Math.max(2, holeHeight * (is70 ? 0.78 : 0.72));
-  const count = is70 ? 12 : 8;
-  const sideInset = cardRect.width * 0.045;
+  const holeHeight = Math.max(2, bandHeight * (is70 ? 0.44 : 0.48));
+  const holeWidth = Math.max(2, holeHeight * (is70 ? 0.72 : 0.66));
+  const count = is70 ? 14 : 9;
+  const sideInset = cardRect.width * 0.025;
   const usableW = Math.max(holeWidth * count, cardRect.width - sideInset * 2);
   const pitch = count > 1 ? (usableW - holeWidth) / (count - 1) : 0;
   const startX = cardRect.x + sideInset;
-  // Position perforations closer to the outer film edges, leaving room for amber rebate text
-  const topY = cardRect.y + bandHeight * 0.16;
+  // Sit in the lower half of the top rail (below "KODAK PORTRA 400") and upper half of bottom rail (above DX barcodes)
+  const topY = cardRect.y + bandHeight * 0.40;
   const bottomY =
-    cardRect.y + cardRect.height - bandHeight * 0.16 - holeHeight;
+    cardRect.y + cardRect.height - bandHeight * 0.40 - holeHeight;
 
   const holes: Rect[] = [];
   for (let i = 0; i < count; i++) {
@@ -185,7 +200,8 @@ function computeFilmSprockets(
 export function computePaneFrameGeometry(
   pane: Rect,
   styleId: FrameStyleId,
-  rotated = false
+  rotated = false,
+  fullWidthSpan?: number
 ): PaneFrameGeometry {
   const def = getFrameStyleDef(styleId);
 
@@ -204,17 +220,34 @@ export function computePaneFrameGeometry(
     };
   }
 
+  const isFilmStrip = styleId === "film-35mm" || styleId === "film-70mm";
+
   let cardAspect: number | null =
     def.cardWidthMm && def.cardHeightMm
       ? def.cardWidthMm / def.cardHeightMm
       : null;
-  if (cardAspect && rotated) {
+  if (cardAspect && rotated && !isFilmStrip) {
     cardAspect = 1 / cardAspect;
   }
 
-  const cardRect = cardAspect
-    ? fitCardInsidePane(pane, cardAspect)
-    : { ...pane };
+  let cardRect: Rect;
+  if (isFilmStrip && cardAspect) {
+    // Film strips span full width (edge-to-edge of canvas when single pane, or full pane width)
+    const targetW = fullWidthSpan && fullWidthSpan > 0 ? fullWidthSpan : pane.width;
+    const targetX = fullWidthSpan && fullWidthSpan > 0 ? 0 : pane.x;
+    const idealH = targetW / cardAspect;
+    const clampedH = Math.min(pane.height, idealH);
+    cardRect = {
+      x: targetX,
+      y: pane.y + (pane.height - clampedH) / 2,
+      width: Math.max(1, targetW),
+      height: Math.max(1, clampedH),
+    };
+  } else {
+    cardRect = cardAspect
+      ? fitCardInsidePane(pane, cardAspect)
+      : { ...pane };
+  }
 
   let photoRect: Rect;
   let chinRect: Rect | null;

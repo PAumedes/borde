@@ -96,7 +96,8 @@ export function computeCanvasGrainParams(
   const size = clamp(grain.size, 0.5, 3);
   const roughness = clamp(grain.roughness, 0, 100);
 
-  const grainScale = Math.max(0.5, size * Math.max(0.5, renderScale));
+  // Never downscale the noise tile (< 1.0) — downscaling with smoothing blurs out grain
+  const grainScale = Math.max(1, size * Math.max(0.85, renderScale));
   const noiseWidth = clamp(
     Math.round(canvasWidth / grainScale),
     CANVAS_MIN_NOISE_DIM,
@@ -124,7 +125,7 @@ export function computeCanvasGrainParams(
     grainScale,
     strength,
     alpha,
-    smooth: size >= 1.1,
+    smooth: size >= 1.6,
     monochrome: grain.monochrome,
   };
 }

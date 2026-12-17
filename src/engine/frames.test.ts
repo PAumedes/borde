@@ -57,11 +57,14 @@ describe("instant & film photo frame geometry", () => {
     );
   });
 
-  it("generates authentic 35mm (16 holes) and wider 70mm cinema (24 holes) sprockets inside the rebate", () => {
-    const film35 = computePaneFrameGeometry(pane, "film-35mm");
-    const film70 = computePaneFrameGeometry(pane, "film-70mm");
-    expect(film35.sprockets).toHaveLength(16);
-    expect(film70.sprockets).toHaveLength(24);
+  it("generates full-width 35mm (18 holes) and wider 70mm cinema (28 holes) sprockets inside the rebate", () => {
+    const film35 = computePaneFrameGeometry(pane, "film-35mm", false, 1080);
+    const film70 = computePaneFrameGeometry(pane, "film-70mm", false, 1080);
+    expect(film35.cardRect.x).toBe(0);
+    expect(film35.cardRect.width).toBe(1080);
+    expect(film70.cardRect.width).toBe(1080);
+    expect(film35.sprockets).toHaveLength(18);
+    expect(film70.sprockets).toHaveLength(28);
     expect(film70.photoRect.width / film70.photoRect.height).toBeGreaterThan(
       film35.photoRect.width / film35.photoRect.height
     );
@@ -77,6 +80,12 @@ describe("instant & film photo frame geometry", () => {
         );
       }
     }
+  });
+
+  it("computes square 50x50mm Ektachrome Diapo slide mount with 3:2 inner transparency aperture", () => {
+    const diapo = computePaneFrameGeometry(pane, "diapo-ektachrome");
+    expect(diapo.cardRect.width / diapo.cardRect.height).toBeCloseTo(1, 2);
+    expect(diapo.photoRect.width / diapo.photoRect.height).toBeCloseTo(1.5, 2);
   });
 
   it("keeps photoRect strictly inside cardRect across all styles even on tiny panes", () => {

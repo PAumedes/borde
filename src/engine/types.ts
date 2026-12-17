@@ -44,6 +44,7 @@ export type FrameStyleId =
   | "instax-mini"
   | "instax-square"
   | "instax-wide"
+  | "diapo-ektachrome"
   | "film-35mm"
   | "film-70mm";
 

@@ -64,6 +64,14 @@ function FrameStyleGlyph({ id }: { id: FrameStyleId }) {
       </svg>
     );
   }
+  if (id === "diapo-ektachrome") {
+    return (
+      <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">
+        <rect x="3" y="3" width="22" height="22" rx="2.5" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="6" y="8" width="16" height="12" rx="1.5" fill="currentColor" opacity="0.65" />
+      </svg>
+    );
+  }
   if (id === "film-70mm") {
     return (
       <svg viewBox="0 0 28 28" className="frame-glyph" aria-hidden="true">

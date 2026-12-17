@@ -223,10 +223,10 @@ function drawFilmStripBackdrop(
   }
   octx.restore();
 
-  // Delicate cut-edge film rim inside each sprocket hole
+  // Subtle warm amber-gold film-base outline around each sprocket hole (matches real Portra 400 scans)
   octx.save();
-  octx.strokeStyle = "rgba(255, 224, 184, 0.16)";
-  octx.lineWidth = Math.max(0.6, 0.8 * renderScale);
+  octx.strokeStyle = "rgba(198, 136, 70, 0.52)";
+  octx.lineWidth = Math.max(0.9, 1.35 * renderScale);
   for (const hole of geom.sprockets) {
     const sh = scaleRect(hole, renderScale);
     const localHole: Rect = {
@@ -235,70 +235,90 @@ function drawFilmStripBackdrop(
       width: sh.width,
       height: sh.height,
     };
-    traceRoundedRect(octx, localHole, Math.max(1.2, localHole.width * 0.26));
+    traceRoundedRect(octx, localHole, Math.max(1.8, localHole.width * 0.28));
     octx.stroke();
   }
   octx.restore();
 
-  // Authentic exposed Kodak / Eastman amber edge markings & DX optical barcode ticks
+  // Authentic real-scan layout: edge text sits OUTSIDE the sprockets (top outer rail & bottom outer rail)
   const photo = scaleRect(geom.photoRect, renderScale);
-  const topBandH = Math.max(8, photo.y - card.y);
-  const markSize = Math.max(6, Math.round(topBandH * 0.17));
+  const topBandH = Math.max(10, photo.y - card.y);
+  const markSize = Math.max(7, Math.round(topBandH * 0.22));
   if (typeof octx.fillText === "function" && markSize >= 6) {
     octx.save();
-    octx.fillStyle = "rgba(226, 150, 68, 0.78)";
-    octx.shadowColor = "rgba(226, 134, 42, 0.55)";
-    octx.shadowBlur = Math.max(2, 4.5 * renderScale);
-    octx.font = `600 ${markSize}px "Inter", ui-monospace, SFMono-Regular, monospace`;
+    octx.fillStyle = "rgba(242, 186, 128, 0.90)";
+    octx.shadowColor = "rgba(232, 148, 62, 0.55)";
+    octx.shadowBlur = Math.max(2, 3.5 * renderScale);
+    octx.font = `600 ${markSize}px "Inter", ui-sans-serif, system-ui, sans-serif`;
     octx.textBaseline = "middle";
 
-    const frameNum = (is70 ? 18 : 24) + paneIndex;
-    const topTextY = localCard.y + topBandH * 0.78;
-    const bottomTextY = localCard.y + localCard.height - topBandH * 0.78;
+    const frameNum = (is70 ? 18 : 14) + paneIndex;
+    // Top text sits in the outer 22% band ABOVE the sprocket holes
+    const topTextY = localCard.y + topBandH * 0.21;
+    // Bottom text & bold DX barcode blocks sit in the outer 22% band BELOW the sprocket holes
+    const bottomTextY = localCard.y + localCard.height - topBandH * 0.19;
 
     octx.textAlign = "left";
     octx.fillText(
-      is70 ? "EASTMAN 70MM · 5219 500T" : "KODAK PORTRA 400",
-      localCard.x + localCard.width * 0.055,
+      is70 ? `${frameNum - 1}` : `${frameNum - 1}`,
+      localCard.x + localCard.width * 0.02,
       topTextY
     );
-    octx.textAlign = "right";
     octx.fillText(
-      is70 ? `▸ ${frameNum}  KEYKODE` : `▸ ${frameNum}A`,
-      localCard.x + localCard.width * 0.945,
+      is70 ? "EASTMAN  70MM  5219 500T" : "KODAK  PORTRA 400",
+      localCard.x + localCard.width * 0.14,
+      topTextY
+    );
+    octx.fillText(
+      `${frameNum}`,
+      localCard.x + localCard.width * 0.59,
+      topTextY
+    );
+    octx.fillText(
+      is70 ? "EASTMAN  70MM  5219" : "KODAK  PORTRA 400",
+      localCard.x + localCard.width * 0.72,
       topTextY
     );
 
-    octx.textAlign = "left";
-    octx.fillText(
-      is70 ? `65MM  00${frameNum}` : `${frameNum}`,
-      localCard.x + localCard.width * 0.055,
-      bottomTextY
-    );
-    octx.textAlign = "right";
-    octx.fillText(
-      is70 ? "SAFETY FILM 5-PERF" : "5052  EPP",
-      localCard.x + localCard.width * 0.945,
-      bottomTextY
-    );
-
-    // Subtle DX optical barcode ticks along bottom-center rebate
-    const tickY = bottomTextY - markSize * 0.35;
-    const tickH = Math.max(2, markSize * 0.65);
-    const tickStart = localCard.x + localCard.width * 0.42;
-    const pattern = [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1];
-    octx.shadowBlur = 1.5;
-    octx.fillStyle = "rgba(226, 150, 68, 0.48)";
-    for (let t = 0; t < pattern.length; t++) {
-      if (pattern[t]) {
-        octx.fillRect(
-          tickStart + t * Math.max(2, 3.2 * renderScale),
-          tickY,
-          Math.max(1, 1.5 * renderScale),
-          tickH
-        );
+    // Bottom rail: bold toothed Kodak DX optical barcode comb blocks + "13A ──▶" + frame number
+    const drawDxComb = (startX: number, combW: number) => {
+      const combH = Math.max(4, topBandH * 0.26);
+      const combY = localCard.y + localCard.height - combH - Math.max(1, 2 * renderScale);
+      const teeth = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1];
+      const toothW = combW / teeth.length;
+      octx.fillStyle = "rgba(244, 198, 150, 0.88)";
+      // Solid top bar of DX comb
+      octx.fillRect(startX, combY, combW, combH * 0.34);
+      for (let t = 0; t < teeth.length; t++) {
+        if (teeth[t]) {
+          octx.fillRect(startX + t * toothW, combY, toothW * 0.72, combH);
+        } else {
+          octx.fillRect(startX + t * toothW, combY, toothW * 0.55, combH * 0.58);
+        }
       }
-    }
+    };
+
+    drawDxComb(localCard.x + localCard.width * 0.04, localCard.width * 0.19);
+    octx.fillStyle = "rgba(242, 186, 128, 0.90)";
+    octx.fillText(
+      `${frameNum - 1}A  →`,
+      localCard.x + localCard.width * 0.26,
+      bottomTextY
+    );
+    drawDxComb(localCard.x + localCard.width * 0.36, localCard.width * 0.19);
+    octx.fillStyle = "rgba(242, 186, 128, 0.90)";
+    octx.fillText(
+      `${frameNum}`,
+      localCard.x + localCard.width * 0.59,
+      bottomTextY
+    );
+    drawDxComb(localCard.x + localCard.width * 0.65, localCard.width * 0.19);
+    octx.fillStyle = "rgba(242, 186, 128, 0.90)";
+    octx.fillText(
+      `${frameNum}A  →`,
+      localCard.x + localCard.width * 0.87,
+      bottomTextY
+    );
     octx.restore();
   }
 
@@ -359,13 +379,18 @@ function drawInstantFrameBackdrop(
 
   // Directional archival paper gradient (subtle studio light falloff)
   traceRoundedRect(ctx, card, radius);
+  const isDiapo = geom.styleId === "diapo-ektachrome";
   const paperGrad = ctx.createLinearGradient(
     card.x,
     card.y,
     card.x + card.width * 0.85,
     card.y + card.height
   );
-  if (isPolaroid) {
+  if (isDiapo) {
+    paperGrad.addColorStop(0, "#F1EDE4");
+    paperGrad.addColorStop(0.55, "#EAE5DA");
+    paperGrad.addColorStop(1, "#DED8CA");
+  } else if (isPolaroid) {
     paperGrad.addColorStop(0, "#FBF9F4");
     paperGrad.addColorStop(0.55, "#F6F3EC");
     paperGrad.addColorStop(1, "#ECE7DC");
@@ -424,6 +449,61 @@ function drawInstantFrameBackdrop(
       ridgeGrad.addColorStop(1, "rgba(255,255,255,0.22)");
       ctx.fillStyle = ridgeGrad;
       ctx.fillRect(card.x, ridgeY - 3, card.width, 6);
+    }
+
+    // Authentic Kodak Ektachrome cardboard slide mount embossing & imprint
+    if (isDiapo && typeof ctx.fillText === "function") {
+      const topH = Math.max(14, (geom.photoRect.y - geom.cardRect.y) * renderScale);
+      const imprintSize = Math.max(7, Math.round(topH * 0.145));
+      ctx.save();
+      // Subtle embossed cardboard window frame groove
+      const photoScaled = scaleRect(geom.photoRect, renderScale);
+      const groovePad = Math.max(4, 10 * renderScale);
+      traceRoundedRect(
+        ctx,
+        {
+          x: photoScaled.x - groovePad,
+          y: photoScaled.y - groovePad,
+          width: photoScaled.width + groovePad * 2,
+          height: photoScaled.height + groovePad * 2,
+        },
+        Math.max(4, 9 * renderScale)
+      );
+      ctx.strokeStyle = "rgba(85, 76, 62, 0.14)";
+      ctx.lineWidth = Math.max(1, 1.5 * renderScale);
+      ctx.stroke();
+
+      // Classic Kodak Ektachrome crimson stamp on top mount margin
+      ctx.font = `600 ${imprintSize}px "Inter", sans-serif`;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(176, 54, 44, 0.78)";
+      ctx.fillText(
+        "KODAK EKTACHROME",
+        card.x + card.width * 0.08,
+        card.y + topH * 0.36
+      );
+
+      // Subtle lab date & slide number stamp on top-right
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(72, 68, 64, 0.45)";
+      ctx.font = `500 ${Math.max(6, Math.round(imprintSize * 0.85))}px ui-monospace, SFMono-Regular, monospace`;
+      ctx.fillText(
+        `OCT 26  ·  ${String(paneIndex + 1).padStart(2, "0")}`,
+        card.x + card.width * 0.92,
+        card.y + topH * 0.36
+      );
+
+      // Bottom mount subtle lab imprint (sits low so handwritten marker caption still has room)
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(72, 68, 64, 0.42)";
+      ctx.font = `500 ${Math.max(6, Math.round(imprintSize * 0.78))}px "Inter", sans-serif`;
+      ctx.fillText(
+        "TRANSPARENCY  ·  PROCESSED BY KODAK",
+        card.x + card.width / 2,
+        card.y + card.height - topH * 0.22
+      );
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -708,9 +788,10 @@ function drawFilmGrain(
   const rand = mulberry32(GRAIN_SEED);
 
   for (let i = 0; i < data.length; i += 4) {
-    const g1 = (rand() + rand() + rand() - 1.5) * 1.25;
+    // High-contrast organic silver-halide noise (gaussian + uniform mix for crisp tactile grain)
+    const g1 = ((rand() + rand() - 1) * 0.7 + (rand() * 2 - 1) * 0.3) * 1.65;
     if (params.monochrome) {
-      const v = clampByte(128 + g1 * params.strength);
+      const v = clampByte(128 + g1 * params.strength * 1.35);
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v;
@@ -718,22 +799,22 @@ function drawFilmGrain(
         ddata[i] = g1 >= 0 ? 255 : 0;
         ddata[i + 1] = g1 >= 0 ? 255 : 0;
         ddata[i + 2] = g1 >= 0 ? 255 : 0;
-        ddata[i + 3] = clampByte(Math.abs(g1) * params.strength * 0.42);
+        ddata[i + 3] = clampByte(Math.abs(g1) * params.strength * 0.65);
       }
     } else {
-      const g2 = (rand() + rand() + rand() - 1.5) * 1.25;
-      const g3 = (rand() + rand() + rand() - 1.5) * 1.25;
-      data[i] = clampByte(128 + g1 * params.strength);
-      data[i + 1] = clampByte(128 + g2 * params.strength);
-      data[i + 2] = clampByte(128 + g3 * params.strength);
+      const g2 = ((rand() + rand() - 1) * 0.7 + (rand() * 2 - 1) * 0.3) * 1.65;
+      const g3 = ((rand() + rand() - 1) * 0.7 + (rand() * 2 - 1) * 0.3) * 1.65;
+      data[i] = clampByte(128 + g1 * params.strength * 1.35);
+      data[i + 1] = clampByte(128 + g2 * params.strength * 1.35);
+      data[i + 2] = clampByte(128 + g3 * params.strength * 1.35);
       if (ddata) {
-        ddata[i] = clampByte(128 + g1 * params.strength * 1.4);
-        ddata[i + 1] = clampByte(128 + g2 * params.strength * 1.4);
-        ddata[i + 2] = clampByte(128 + g3 * params.strength * 1.4);
+        ddata[i] = clampByte(128 + g1 * params.strength * 1.5);
+        ddata[i + 1] = clampByte(128 + g2 * params.strength * 1.5);
+        ddata[i + 2] = clampByte(128 + g3 * params.strength * 1.5);
         ddata[i + 3] = clampByte(
           ((Math.abs(g1) + Math.abs(g2) + Math.abs(g3)) / 3) *
             params.strength *
-            0.42
+            0.65
         );
       }
     }
@@ -756,19 +837,19 @@ function drawFilmGrain(
   const tileW = Math.max(1, Math.round(params.noiseWidth * params.grainScale));
   const tileH = Math.max(1, Math.round(params.noiseHeight * params.grainScale));
 
-  // Pass 1: Organic midtone soft-light grain
-  ctx.globalCompositeOperation = "soft-light";
-  ctx.globalAlpha = params.alpha;
+  // Pass 1: Crisp organic midtone overlay grain
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = Math.min(1, params.alpha * 0.92);
   for (let ty = 0; ty < height; ty += tileH) {
     for (let tx = 0; tx < width; tx += tileW) {
       ctx.drawImage(softTile, tx, ty, tileW, tileH);
     }
   }
 
-  // Pass 2: Subtle direct micro-grain so shadows, pure blacks & white mats also carry film texture
+  // Pass 2: Direct micro-grain so shadows, pure blacks & white mats clearly carry film grain
   if (dctx) {
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = params.alpha * 0.45;
+    ctx.globalAlpha = Math.min(0.65, params.alpha * 0.55);
     for (let ty = 0; ty < height; ty += tileH) {
       for (let tx = 0; tx < width; tx += tileW) {
         ctx.drawImage(directTile, tx, ty, tileW, tileH);
@@ -888,8 +969,10 @@ export function renderLayoutToCanvas(
   const patina = config.frame?.patina ?? 45;
   const rotated = Boolean(config.frame?.rotated);
 
+  const fullWidthSpan =
+    layout.panes.length === 1 ? layout.canvasWidth : undefined;
   const frameGeoms = layout.panes.map((pane) =>
-    computePaneFrameGeometry(pane, frameStyle, rotated)
+    computePaneFrameGeometry(pane, frameStyle, rotated, fullWidthSpan)
   );
   const scaledCards = frameGeoms.map((g) => scaleRect(g.cardRect, renderScale));
   const drawnPhotoRects: Rect[] = [];
