@@ -549,6 +549,17 @@ export function App() {
               ES
             </button>
           </div>
+          {!inUxp && (
+            <a
+              href="https://github.com/PAumedes/borde/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              className="secondary-btn download-link-btn"
+              title={t("app.downloadPluginTitle")}
+            >
+              ↓ {t("app.downloadPlugin")}
+            </a>
+          )}
           <button
             type="button"
             className="secondary-btn"

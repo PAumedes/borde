@@ -6,6 +6,8 @@ export const translations = {
     "app.badge.uxp": "Photoshop UXP",
     "app.badge.browser": "Browser Preview",
     "app.help": "Help",
+    "app.downloadPlugin": "Download Plugin",
+    "app.downloadPluginTitle": "Download the latest Borde .ccx installer for Adobe Photoshop",
     "app.undo": "Undo",
     "app.undoTitle": "Go back one step (Ctrl+Z)",
     "app.restore": "Restore",
@@ -125,12 +127,15 @@ export const translations = {
     "help.exportBody":
       "Exports 8-bit sRGB JPEGs sized for Instagram (4:5, 3:4, 1:1, 1.91:1, 9:16) or creates a layered PSD with Smart Objects and pane masks. Your original files are never modified.",
     "help.docsLink": "Open Full Online How-To & Help Docs",
+    "help.downloadPlugin": "Download Latest Plugin (.ccx)",
   },
   es: {
     "app.title": "Borde",
     "app.badge.uxp": "Photoshop UXP",
     "app.badge.browser": "Vista Web",
     "app.help": "Ayuda",
+    "app.downloadPlugin": "Descargar Plugin",
+    "app.downloadPluginTitle": "Descargar el último instalador .ccx de Borde para Adobe Photoshop",
     "app.undo": "Deshacer",
     "app.undoTitle": "Volver un paso atrás (Ctrl+Z)",
     "app.restore": "Restaurar",
@@ -251,6 +256,7 @@ export const translations = {
     "help.exportBody":
       "Exporta JPEGs sRGB de 8 bits optimizados para Instagram (4:5, 3:4, 1:1, 1.91:1, 9:16) o crea un PSD en capas con Objetos Inteligentes y máscaras. Tus archivos originales nunca se alteran.",
     "help.docsLink": "Abrir Documentación y Guías Completas",
+    "help.downloadPlugin": "Descargar Último Plugin (.ccx)",
   },
 } as const;
 

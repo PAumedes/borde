@@ -43,6 +43,7 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
   if (!open) return null;
 
   const docsUrl = `https://paumedes.github.io/borde/help.html?lang=${locale}`;
+  const releaseUrl = "https://github.com/PAumedes/borde/releases/latest";
 
   return (
     <div
@@ -77,6 +78,18 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
         </div>
 
         <div className="modal-footer">
+          <a
+            href={releaseUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="docs-link"
+            onClick={(e) => {
+              e.preventDefault();
+              void openExternalUrl(releaseUrl);
+            }}
+          >
+            ↓ {t("help.downloadPlugin")} ↗
+          </a>
           <a
             href={docsUrl}
             target="_blank"
