@@ -1,6 +1,9 @@
 import { FRAME_STYLES, getFrameStyleDef } from "../engine/frames";
 import { HexColorField } from "./HexColorField";
-import { BACKGROUND_SWATCHES } from "../engine/layout";
+import { ResettableSlider } from "./ResettableSlider";
+import { BACKGROUND_SWATCHES, createDefaultConfig } from "../engine/layout";
+
+const DEFAULT_PASSE_PARTOUT = createDefaultConfig().passePartout;
 import type {
   ComputedLayout,
   FrameConfig,
@@ -183,15 +186,14 @@ export function FrameTab({
               {passePartout.marginPercent}% ({layout.margins.top}px)
             </span>
           </div>
-          <input
-            type="range"
+          <ResettableSlider
             min={0}
             max={25}
             step={0.5}
             value={passePartout.marginPercent}
-            onChange={(e) =>
-              onPatchPassePartout({ marginPercent: Number(e.target.value) })
-            }
+            defaultValue={DEFAULT_PASSE_PARTOUT.marginPercent}
+            resetHint={t("slider.doubleClickReset")}
+            onChange={(marginPercent) => onPatchPassePartout({ marginPercent })}
           />
         </label>
 
@@ -202,16 +204,15 @@ export function FrameTab({
               +{passePartout.galleryOffsetPercent}%
             </span>
           </div>
-          <input
-            type="range"
+          <ResettableSlider
             min={0}
             max={12}
             step={0.5}
             value={passePartout.galleryOffsetPercent}
-            onChange={(e) =>
-              onPatchPassePartout({
-                galleryOffsetPercent: Number(e.target.value),
-              })
+            defaultValue={DEFAULT_PASSE_PARTOUT.galleryOffsetPercent}
+            resetHint={t("slider.doubleClickReset")}
+            onChange={(galleryOffsetPercent) =>
+              onPatchPassePartout({ galleryOffsetPercent })
             }
           />
         </label>
@@ -222,15 +223,14 @@ export function FrameTab({
               <span>{t("frame.innerGutter")}</span>
               <span className="slider-value">{passePartout.gutterPx}px</span>
             </div>
-            <input
-              type="range"
+            <ResettableSlider
               min={0}
               max={80}
               step={1}
               value={passePartout.gutterPx}
-              onChange={(e) =>
-                onPatchPassePartout({ gutterPx: Number(e.target.value) })
-              }
+              defaultValue={DEFAULT_PASSE_PARTOUT.gutterPx}
+              resetHint={t("slider.doubleClickReset")}
+              onChange={(gutterPx) => onPatchPassePartout({ gutterPx })}
             />
           </label>
         )}
@@ -290,15 +290,14 @@ export function FrameTab({
             <span>{t("frame.strokeWidth")}</span>
             <span className="slider-value">{passePartout.keylinePx}px</span>
           </div>
-          <input
-            type="range"
+          <ResettableSlider
             min={0}
             max={8}
             step={1}
             value={passePartout.keylinePx}
-            onChange={(e) =>
-              onPatchPassePartout({ keylinePx: Number(e.target.value) })
-            }
+            defaultValue={DEFAULT_PASSE_PARTOUT.keylinePx}
+            resetHint={t("slider.doubleClickReset")}
+            onChange={(keylinePx) => onPatchPassePartout({ keylinePx })}
           />
         </label>
 

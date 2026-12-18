@@ -22,6 +22,15 @@ import {
   sampleMutedColorFromImage,
 } from "./engine/canvasRenderer";
 import {
+  canUndo,
+  createHistory,
+  pushHistory,
+  redoHistory,
+  replacePresentHistory,
+  restoreConfigPreservingPhotos,
+  undoHistory,
+} from "./engine/history";
+import {
   computeLayout,
   createDefaultConfig,
   getTemplateDef,
@@ -64,7 +73,11 @@ export function App() {
   const inUxp = useMemo(() => isUxpEnvironment(), []);
 
   const [locale, setLocale] = useState<Locale>(detectInitialLocale);
-  const [config, setConfig] = useState<LayoutConfig>(createDefaultConfig);
+  const [history, setHistory] = useState(() =>
+    createHistory(createDefaultConfig())
+  );
+  const config = history.present;
+  const undoAvailable = canUndo(history);
   const [photos, setPhotos] = useState<PhotoAsset[]>([]);
   const [loadedImages, setLoadedImages] = useState<Map<string, HTMLImageElement>>(
     () => new Map()
@@ -114,13 +127,15 @@ export function App() {
     if (initialAssets.length === 0) return;
 
     setPhotos(initialAssets);
-    setConfig((prev) => ({
-      ...prev,
-      panes: prev.panes.map((pane, idx) => ({
-        ...pane,
-        photoId: initialAssets[idx % initialAssets.length]?.id ?? null,
-      })),
-    }));
+    setHistory((prev) =>
+      replacePresentHistory(prev, {
+        ...prev.present,
+        panes: prev.present.panes.map((pane, idx) => ({
+          ...pane,
+          photoId: initialAssets[idx % initialAssets.length]?.id ?? null,
+        })),
+      })
+    );
   }, [inUxp]);
 
   // Single-pass image decode per asset (never restarts in-flight decodes)
@@ -166,51 +181,149 @@ export function App() {
     }
   }, [selectedPane, templateDef.paneCount]);
 
-  const patchConfig = useCallback((patch: Partial<LayoutConfig>) => {
-    setConfig((prev) => ({ ...prev, ...patch }));
+  const commitConfig = useCallback(
+    (
+      updater: (prev: LayoutConfig) => LayoutConfig,
+      coalesceKey?: string
+    ) => {
+      setHistory((prev) =>
+        pushHistory(prev, updater(prev.present), { coalesceKey })
+      );
+    },
+    []
+  );
+
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => undoHistory(prev));
   }, []);
 
-  const updatePane = useCallback((index: number, patch: Partial<PaneState>) => {
-    setConfig((prev) => ({
-      ...prev,
-      panes: prev.panes.map((p, i) => (i === index ? { ...p, ...patch } : p)),
-    }));
+  const handleRedo = useCallback(() => {
+    setHistory((prev) => redoHistory(prev));
   }, []);
 
-  const patchFrame = useCallback((patch: Partial<FrameConfig>) => {
-    setConfig((prev) => ({ ...prev, frame: { ...prev.frame, ...patch } }));
-  }, []);
+  const handleRestore = useCallback(() => {
+    commitConfig(restoreConfigPreservingPhotos);
+    setSelectedPane(0);
+    setStatusMessage(t("app.restoredStatus"));
+  }, [commitConfig, t]);
 
-  const patchPassePartout = useCallback((patch: Partial<PassePartoutConfig>) => {
-    setConfig((prev) => ({
-      ...prev,
-      passePartout: { ...prev.passePartout, ...patch },
-    }));
-  }, []);
+  // Keyboard shortcuts: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl+Y to redo
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "TEXTAREA" ||
+          (target.tagName === "INPUT" &&
+            (target as HTMLInputElement).type !== "range" &&
+            (target as HTMLInputElement).type !== "checkbox"))
+      ) {
+        return;
+      }
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
 
-  const patchGrain = useCallback((patch: Partial<GrainConfig>) => {
-    setConfig((prev) => ({ ...prev, grain: { ...prev.grain, ...patch } }));
-  }, []);
+  const patchConfig = useCallback(
+    (patch: Partial<LayoutConfig>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig((prev) => ({ ...prev, ...patch }), `config:${keys}`);
+    },
+    [commitConfig]
+  );
 
-  const patchExport = useCallback((patch: Partial<ExportConfig>) => {
-    setConfig((prev) => ({
-      ...prev,
-      exportConfig: { ...prev.exportConfig, ...patch },
-    }));
-  }, []);
+  const updatePane = useCallback(
+    (index: number, patch: Partial<PaneState>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig(
+        (prev) => ({
+          ...prev,
+          panes: prev.panes.map((p, i) => (i === index ? { ...p, ...patch } : p)),
+        }),
+        `pane:${index}:${keys}`
+      );
+    },
+    [commitConfig]
+  );
 
-  const handleSelectTemplate = useCallback((id: TemplateId) => {
-    const def = getTemplateDef(id);
-    setConfig((prev) => ({
-      ...prev,
-      template: id,
-      splitRatio: def.defaultSplitRatio,
-    }));
-  }, []);
+  const patchFrame = useCallback(
+    (patch: Partial<FrameConfig>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig(
+        (prev) => ({ ...prev, frame: { ...prev.frame, ...patch } }),
+        `frame:${keys}`
+      );
+    },
+    [commitConfig]
+  );
 
-  const handleSelectAspect = useCallback((id: AspectRatioId) => {
-    setConfig((prev) => ({ ...prev, aspectRatio: id }));
-  }, []);
+  const patchPassePartout = useCallback(
+    (patch: Partial<PassePartoutConfig>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig(
+        (prev) => ({
+          ...prev,
+          passePartout: { ...prev.passePartout, ...patch },
+        }),
+        `passePartout:${keys}`
+      );
+    },
+    [commitConfig]
+  );
+
+  const patchGrain = useCallback(
+    (patch: Partial<GrainConfig>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig(
+        (prev) => ({ ...prev, grain: { ...prev.grain, ...patch } }),
+        `grain:${keys}`
+      );
+    },
+    [commitConfig]
+  );
+
+  const patchExport = useCallback(
+    (patch: Partial<ExportConfig>) => {
+      const keys = Object.keys(patch).sort().join(",");
+      commitConfig(
+        (prev) => ({
+          ...prev,
+          exportConfig: { ...prev.exportConfig, ...patch },
+        }),
+        `export:${keys}`
+      );
+    },
+    [commitConfig]
+  );
+
+  const handleSelectTemplate = useCallback(
+    (id: TemplateId) => {
+      const def = getTemplateDef(id);
+      commitConfig((prev) => ({
+        ...prev,
+        template: id,
+        splitRatio: def.defaultSplitRatio,
+      }));
+    },
+    [commitConfig]
+  );
+
+  const handleSelectAspect = useCallback(
+    (id: AspectRatioId) => {
+      commitConfig((prev) => ({ ...prev, aspectRatio: id }));
+    },
+    [commitConfig]
+  );
 
   const handleBrowserUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -229,7 +342,7 @@ export function App() {
     });
 
     setPhotos((prev) => [...newAssets, ...prev]);
-    setConfig((prev) => ({
+    commitConfig((prev) => ({
       ...prev,
       panes: assignImportedPhotos(
         prev.panes,
@@ -247,7 +360,7 @@ export function App() {
     const picked = await pickUxpLocalPhotos();
     if (picked.length === 0) return;
     setPhotos((prev) => [...picked, ...prev]);
-    setConfig((prev) => ({
+    commitConfig((prev) => ({
       ...prev,
       panes: assignImportedPhotos(
         prev.panes,
@@ -264,10 +377,12 @@ export function App() {
     const docs = listOpenPhotoshopDocuments();
     setPhotos((prev) => {
       const nextPhotos = [...docs, ...prev.filter((p) => p.psDocumentId == null)];
-      setConfig((cfg) => ({
-        ...cfg,
-        panes: reconcilePaneAssignments(cfg.panes, nextPhotos),
-      }));
+      setHistory((hist) =>
+        replacePresentHistory(hist, {
+          ...hist.present,
+          panes: reconcilePaneAssignments(hist.present.panes, nextPhotos),
+        })
+      );
       return nextPhotos;
     });
     setStatusMessage(t("status.foundDocs", { count: docs.length }));
@@ -275,7 +390,7 @@ export function App() {
 
   const handleSwapPanes = () => {
     if (templateDef.paneCount < 2) return;
-    setConfig((prev) => {
+    commitConfig((prev) => {
       const next = [...prev.panes];
       const nextIdx = (selectedPane + 1) % templateDef.paneCount;
       [next[selectedPane], next[nextIdx]] = [next[nextIdx], next[selectedPane]];
@@ -390,6 +505,25 @@ export function App() {
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="secondary-btn"
+            disabled={!undoAvailable}
+            onClick={handleUndo}
+            title={t("app.undoTitle")}
+            aria-label={t("app.undoTitle")}
+          >
+            ↩ {t("app.undo")}
+          </button>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={handleRestore}
+            title={t("app.restoreTitle")}
+            aria-label={t("app.restoreTitle")}
+          >
+            ↺ {t("app.restore")}
+          </button>
           <span className="dims-pill">
             {layout.canvasWidth} × {layout.canvasHeight} px
           </span>

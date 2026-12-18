@@ -1,5 +1,9 @@
+import { createDefaultConfig } from "../engine/layout";
 import type { ExportConfig } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
+import { ResettableSlider } from "./ResettableSlider";
+
+const DEFAULT_EXPORT = createDefaultConfig().exportConfig;
 
 interface ExportTabProps {
   exportConfig: ExportConfig;
@@ -49,15 +53,14 @@ export function ExportTab({
               <span>{t("export.jpegQuality")}</span>
               <span className="slider-value">{exportConfig.jpegQuality}%</span>
             </div>
-            <input
-              type="range"
+            <ResettableSlider
               min={60}
               max={100}
               step={1}
               value={exportConfig.jpegQuality}
-              onChange={(e) =>
-                onPatchExport({ jpegQuality: Number(e.target.value) })
-              }
+              defaultValue={DEFAULT_EXPORT.jpegQuality}
+              resetHint={t("slider.doubleClickReset")}
+              onChange={(jpegQuality) => onPatchExport({ jpegQuality })}
             />
           </label>
 

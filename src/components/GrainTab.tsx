@@ -1,5 +1,9 @@
+import { createDefaultConfig } from "../engine/layout";
 import type { GrainConfig } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
+import { ResettableSlider } from "./ResettableSlider";
+
+const DEFAULT_GRAIN = createDefaultConfig().grain;
 
 interface GrainTabProps {
   grain: GrainConfig;
@@ -28,13 +32,14 @@ export function GrainTab({ grain, onPatchGrain, t }: GrainTabProps) {
           <span>{t("grain.amount")}</span>
           <span className="slider-value">{grain.amount}</span>
         </div>
-        <input
-          type="range"
+        <ResettableSlider
           min={0}
           max={100}
           step={1}
           value={grain.amount}
-          onChange={(e) => onPatchGrain({ amount: Number(e.target.value) })}
+          defaultValue={DEFAULT_GRAIN.amount}
+          resetHint={t("slider.doubleClickReset")}
+          onChange={(amount) => onPatchGrain({ amount })}
         />
       </div>
 
@@ -43,13 +48,14 @@ export function GrainTab({ grain, onPatchGrain, t }: GrainTabProps) {
           <span>{t("grain.size")}</span>
           <span className="slider-value">{grain.size.toFixed(1)}</span>
         </div>
-        <input
-          type="range"
+        <ResettableSlider
           min={0.5}
           max={3}
           step={0.1}
           value={grain.size}
-          onChange={(e) => onPatchGrain({ size: Number(e.target.value) })}
+          defaultValue={DEFAULT_GRAIN.size}
+          resetHint={t("slider.doubleClickReset")}
+          onChange={(size) => onPatchGrain({ size })}
         />
       </div>
 
@@ -58,13 +64,14 @@ export function GrainTab({ grain, onPatchGrain, t }: GrainTabProps) {
           <span>{t("grain.roughness")}</span>
           <span className="slider-value">{grain.roughness}</span>
         </div>
-        <input
-          type="range"
+        <ResettableSlider
           min={0}
           max={100}
           step={1}
           value={grain.roughness}
-          onChange={(e) => onPatchGrain({ roughness: Number(e.target.value) })}
+          defaultValue={DEFAULT_GRAIN.roughness}
+          resetHint={t("slider.doubleClickReset")}
+          onChange={(roughness) => onPatchGrain({ roughness })}
         />
       </div>
 

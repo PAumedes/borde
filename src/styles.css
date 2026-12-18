@@ -607,8 +607,13 @@ input[type="range"] {
   cursor: pointer;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   border-color: var(--border-strong);
+}
+
+.secondary-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .status-line {

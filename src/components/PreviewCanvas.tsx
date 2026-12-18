@@ -6,9 +6,12 @@ import {
 } from "react";
 import { renderLayoutToCanvas } from "../engine/canvasRenderer";
 import { computePaneFrameGeometry } from "../engine/frames";
-import { clamp, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
+import { clamp, createDefaultPane, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
 import type { ComputedLayout, LayoutConfig, PaneState } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
+import { ResettableSlider } from "./ResettableSlider";
+
+const DEFAULT_PANE_ZOOM = createDefaultPane().zoom;
 
 interface PreviewCanvasProps {
   config: LayoutConfig;
@@ -169,16 +172,15 @@ export function PreviewCanvas({
             <span className="slider-value">
               {t("pane.zoom", { value: activePane.zoom.toFixed(1) })}
             </span>
-            <input
-              type="range"
+            <ResettableSlider
               min={MIN_ZOOM}
               max={MAX_ZOOM}
               step={0.05}
               value={activePane.zoom}
+              defaultValue={DEFAULT_PANE_ZOOM}
               className="zoom-range"
-              onChange={(e) =>
-                onUpdatePane(selectedPane, { zoom: Number(e.target.value) })
-              }
+              resetHint={t("slider.doubleClickReset")}
+              onChange={(zoom) => onUpdatePane(selectedPane, { zoom })}
             />
           </label>
 

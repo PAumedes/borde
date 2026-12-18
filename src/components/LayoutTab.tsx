@@ -9,6 +9,7 @@ import type {
   TemplateId,
 } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
+import { ResettableSlider } from "./ResettableSlider";
 import { TemplateIcon } from "./TemplateIcon";
 
 interface LayoutTabProps {
@@ -166,15 +167,14 @@ export function LayoutTab({
                 {Math.round((1 - config.splitRatio) * 100)}
               </span>
             </div>
-            <input
-              type="range"
+            <ResettableSlider
               min={0.25}
               max={0.75}
               step={0.01}
               value={config.splitRatio}
-              onChange={(e) =>
-                onPatchConfig({ splitRatio: Number(e.target.value) })
-              }
+              defaultValue={templateDef.defaultSplitRatio}
+              resetHint={t("slider.doubleClickReset")}
+              onChange={(splitRatio) => onPatchConfig({ splitRatio })}
             />
           </div>
         )}
