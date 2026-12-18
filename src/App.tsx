@@ -24,6 +24,7 @@ import {
 import {
   canUndo,
   createHistory,
+  isDefaultConfig,
   pushHistory,
   redoHistory,
   replacePresentHistory,
@@ -78,6 +79,7 @@ export function App() {
   );
   const config = history.present;
   const undoAvailable = canUndo(history);
+  const canRestore = useMemo(() => !isDefaultConfig(config), [config]);
   const [photos, setPhotos] = useState<PhotoAsset[]>([]);
   const [loadedImages, setLoadedImages] = useState<Map<string, HTMLImageElement>>(
     () => new Map()
@@ -202,10 +204,11 @@ export function App() {
   }, []);
 
   const handleRestore = useCallback(() => {
+    if (!canRestore) return;
     commitConfig(restoreConfigPreservingPhotos);
     setSelectedPane(0);
     setStatusMessage(t("app.restoredStatus"));
-  }, [commitConfig, t]);
+  }, [canRestore, commitConfig, t]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl+Y to redo
   useEffect(() => {
@@ -518,6 +521,7 @@ export function App() {
           <button
             type="button"
             className="secondary-btn"
+            disabled={!canRestore}
             onClick={handleRestore}
             title={t("app.restoreTitle")}
             aria-label={t("app.restoreTitle")}

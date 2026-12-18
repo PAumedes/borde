@@ -3,6 +3,7 @@ import {
   canRedo,
   canUndo,
   createHistory,
+  isDefaultConfig,
   pushHistory,
   redoHistory,
   restoreConfigPreservingPhotos,
@@ -97,5 +98,27 @@ describe("history", () => {
     expect(restored.panes[0].panX).toBe(0);
     expect(restored.panes[0].fitMode).toBe("cover");
     expect(restored.panes[1].photoId).toBe("photo-b");
+  });
+
+  it("detects whether a config matches defaults regardless of assigned photos or history", () => {
+    const cfg = createDefaultConfig();
+    cfg.panes[0].photoId = "photo-a";
+    cfg.panes[1].photoId = "photo-b";
+    expect(isDefaultConfig(cfg)).toBe(true);
+
+    // Changing a setting marks it non-default
+    const changed = { ...cfg, grain: { ...cfg.grain, amount: 40 } };
+    expect(isDefaultConfig(changed)).toBe(false);
+
+    // Changing it back to default (even without Restore) returns true
+    const backToDefault = { ...changed, grain: { ...changed.grain, amount: 0 } };
+    expect(isDefaultConfig(backToDefault)).toBe(true);
+
+    // Changing pane zoom/pan/fitMode marks it non-default
+    const zoomed = {
+      ...cfg,
+      panes: cfg.panes.map((p, i) => (i === 0 ? { ...p, zoom: 1.5 } : p)),
+    };
+    expect(isDefaultConfig(zoomed)).toBe(false);
   });
 });

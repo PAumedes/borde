@@ -129,3 +129,51 @@ export function restoreConfigPreservingPhotos(
     ),
   };
 }
+
+/**
+ * Returns true when every editable setting in `config` equals the default
+ * configuration (ignoring which photos are currently assigned to panes).
+ */
+export function isDefaultConfig(config: LayoutConfig): boolean {
+  const baseline = restoreConfigPreservingPhotos(config);
+  return (
+    config.aspectRatio === baseline.aspectRatio &&
+    config.customWidth === baseline.customWidth &&
+    config.customHeight === baseline.customHeight &&
+    config.scale === baseline.scale &&
+    config.template === baseline.template &&
+    config.splitRatio === baseline.splitRatio &&
+    config.sourceMode === baseline.sourceMode &&
+    config.backgroundColor.toUpperCase() ===
+      baseline.backgroundColor.toUpperCase() &&
+    config.passePartout.marginPercent === baseline.passePartout.marginPercent &&
+    config.passePartout.galleryOffsetPercent ===
+      baseline.passePartout.galleryOffsetPercent &&
+    config.passePartout.gutterPx === baseline.passePartout.gutterPx &&
+    config.passePartout.keylinePx === baseline.passePartout.keylinePx &&
+    config.passePartout.keylineColor.toUpperCase() ===
+      baseline.passePartout.keylineColor.toUpperCase() &&
+    config.frame.style === baseline.frame.style &&
+    config.frame.caption === baseline.frame.caption &&
+    config.frame.showShadow === baseline.frame.showShadow &&
+    config.frame.rotated === baseline.frame.rotated &&
+    config.grain.amount === baseline.grain.amount &&
+    config.grain.size === baseline.grain.size &&
+    config.grain.roughness === baseline.grain.roughness &&
+    config.grain.monochrome === baseline.grain.monochrome &&
+    config.grain.target === baseline.grain.target &&
+    config.exportConfig.mode === baseline.exportConfig.mode &&
+    config.exportConfig.jpegQuality === baseline.exportConfig.jpegQuality &&
+    config.exportConfig.convertToSrgb === baseline.exportConfig.convertToSrgb &&
+    config.exportConfig.fileNamePrefix ===
+      baseline.exportConfig.fileNamePrefix &&
+    config.panes.length === baseline.panes.length &&
+    config.panes.every(
+      (pane, idx) =>
+        pane.fitMode === baseline.panes[idx].fitMode &&
+        pane.zoom === baseline.panes[idx].zoom &&
+        pane.panX === baseline.panes[idx].panX &&
+        pane.panY === baseline.panes[idx].panY
+    )
+  );
+}
