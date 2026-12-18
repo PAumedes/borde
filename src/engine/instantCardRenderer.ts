@@ -1,6 +1,7 @@
 import type { PaneFrameGeometry } from "./frames";
 import {
   appendRoundedRectPath,
+  appendRoundedRectSubpath,
   createOffscreenCanvas,
   createSeededRandom,
   paintTiledSurface,
@@ -345,7 +346,7 @@ function drawDetachedApertureRecess(
   ctx.fillStyle = geom.paperColor;
   ctx.beginPath();
   ctx.rect(photo.x - 1, photo.y - 1, photo.width + 2, photo.height + 2);
-  appendRoundedRectPath(
+  appendRoundedRectSubpath(
     ctx,
     photo.x,
     photo.y,

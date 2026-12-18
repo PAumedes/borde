@@ -184,4 +184,58 @@ describe("canvasRenderer characterization tests", () => {
     expect(captionIdx).toBeGreaterThan(drawIdx);
     expect(rec.getSaveDepth()).toBe(0);
   });
+
+  it("keeps outer rect and inner rounded cutout in the same compound path for evenodd corner masks (never paints solid box over photos)", () => {
+    const paperStyles = [
+      "polaroid-600",
+      "instax-mini",
+      "instax-square",
+      "instax-wide",
+      "diapo-ektachrome",
+    ] as const;
+
+    const fakeImg = {
+      naturalWidth: 1400,
+      naturalHeight: 1400,
+    } as HTMLImageElement;
+
+    for (const style of paperStyles) {
+      const rec = createRecordingContext();
+      const config = createDefaultConfig();
+      config.template = "triptych-col";
+      config.frame.style = style;
+      config.panes[0].photoId = "p1";
+      config.panes[1].photoId = "p2";
+      config.panes[2].photoId = "p3";
+
+      renderLayoutToContext(
+        rec.ctx,
+        config,
+        new Map([
+          ["p1", fakeImg],
+          ["p2", fakeImg],
+          ["p3", fakeImg],
+        ]),
+        { renderScale: 0.5, showPlaceholders: false }
+      );
+
+      // Every evenodd fill must contain BOTH the outer rect AND the inner rounded subpath
+      // without a stray beginPath() clearing the outer rect in between.
+      const evenOddIndices = rec.ops
+        .map((op, i) => (op.op === "fill" && op.args[0] === "evenodd" ? i : -1))
+        .filter((i) => i >= 0);
+
+      expect(evenOddIndices.length).toBe(3);
+
+      for (const fillIdx of evenOddIndices) {
+        let beginIdx = fillIdx - 1;
+        while (beginIdx >= 0 && rec.ops[beginIdx].op !== "beginPath") {
+          beginIdx--;
+        }
+        const pathOps = rec.ops.slice(beginIdx + 1, fillIdx).map((o) => o.op);
+        expect(pathOps[0]).toBe("rect");
+        expect(pathOps.includes("moveTo") || pathOps.filter((o) => o === "rect").length >= 2).toBe(true);
+      }
+    }
+  });
 });

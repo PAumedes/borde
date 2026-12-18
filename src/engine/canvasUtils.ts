@@ -11,7 +11,11 @@ export function scaleRect(rect: Rect, scale: number): Rect {
   };
 }
 
-export function appendRoundedRectPath(
+/**
+ * Appends a rounded-rectangle subpath to the current canvas path without
+ * resetting it (safe for compound paths such as evenodd cutouts).
+ */
+export function appendRoundedRectSubpath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -20,7 +24,6 @@ export function appendRoundedRectPath(
   r: number
 ): void {
   const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
   if (radius <= 0.5) {
     ctx.rect(x, y, w, h);
     return;
@@ -35,6 +38,21 @@ export function appendRoundedRectPath(
   ctx.lineTo(x, y + radius);
   ctx.quadraticCurveTo(x, y, x + radius, y);
   ctx.closePath();
+}
+
+/**
+ * Starts a new canvas path containing a single rounded rectangle.
+ */
+export function appendRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  ctx.beginPath();
+  appendRoundedRectSubpath(ctx, x, y, w, h, r);
 }
 
 export function paintTiledSurface(
