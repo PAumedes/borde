@@ -554,7 +554,7 @@ export function App() {
               href="https://github.com/PAumedes/borde/releases/latest"
               target="_blank"
               rel="noreferrer"
-              className="secondary-btn download-link-btn"
+              className="secondary-btn"
               title={t("app.downloadPluginTitle")}
             >
               ↓ {t("app.downloadPlugin")}
