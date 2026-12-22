@@ -239,14 +239,17 @@ describe("canvasRenderer characterization tests", () => {
     }
   });
 
-  it("draws carousel slide guides and slide numbers in preview mode, and omits them on export", () => {
+  it("draws carousel slide guides and slide numbers in preview mode (including single-pane without selection outline), and omits them on export", () => {
     const config = createDefaultConfig();
+    config.template = "single";
     config.carouselSlides = 3;
 
+    // Preview on single template has showSelectionOutline: false, showCarouselGuides: true
     const preview = createRecordingContext();
     renderLayoutToContext(preview.ctx, config, new Map(), {
       renderScale: 0.25,
-      showSelectionOutline: true,
+      showSelectionOutline: false,
+      showCarouselGuides: true,
       showPlaceholders: false,
     });
     const previewTexts = preview.ops
@@ -259,6 +262,7 @@ describe("canvasRenderer characterization tests", () => {
     renderLayoutToContext(exported.ctx, config, new Map(), {
       renderScale: 1,
       showSelectionOutline: false,
+      showCarouselGuides: false,
       showPlaceholders: false,
     });
     const exportTexts = exported.ops
@@ -266,5 +270,102 @@ describe("canvasRenderer characterization tests", () => {
       .map((o) => String(o.args[0]));
     expect(exportTexts).toEqual([]);
     expect(exported.ops.some((o) => o.op === "setLineDash")).toBe(false);
+  });
+
+  it("renders cleanly across the full configuration matrix (all templates × sourceModes × frameStyles × aspectRatios × carouselSlides)", () => {
+    const templates = [
+      "single",
+      "diptych-col",
+      "diptych-row",
+      "diptych-detail",
+      "triptych-col",
+      "triptych-row",
+      "triptych-feature-left",
+      "triptych-feature-top",
+    ] as const;
+    const sourceModes = ["multi", "single"] as const;
+    const frameStyles = [
+      "gallery",
+      "polaroid-600",
+      "instax-mini",
+      "instax-square",
+      "instax-wide",
+      "diapo-ektachrome",
+      "film-35mm",
+      "film-70mm",
+    ] as const;
+    const aspectRatios = ["4:5", "3:4", "1:1", "1.91:1", "9:16"] as const;
+    const slideCounts = [1, 2, 3, 5, 10] as const;
+
+    const fakeImg = {
+      naturalWidth: 3000,
+      naturalHeight: 2000,
+    } as HTMLImageElement;
+    const imgs = new Map([
+      ["p1", fakeImg],
+      ["p2", fakeImg],
+      ["p3", fakeImg],
+    ]);
+
+    // Exhaustive check across templates × sourceModes × frameStyles with 3-slide carousel
+    for (const template of templates) {
+      for (const sourceMode of sourceModes) {
+        for (const frameStyle of frameStyles) {
+          const cfg = createDefaultConfig();
+          cfg.template = template;
+          cfg.sourceMode = sourceMode;
+          cfg.frame.style = frameStyle;
+          cfg.carouselSlides = 3;
+          cfg.panes[0].photoId = "p1";
+          cfg.panes[1].photoId = "p2";
+          cfg.panes[2].photoId = "p3";
+
+          const rec = createRecordingContext();
+          const layout = renderLayoutToContext(rec.ctx, cfg, imgs, {
+            renderScale: 0.25,
+            showSelectionOutline: template !== "single",
+            showCarouselGuides: true,
+            showPlaceholders: false,
+          });
+          expect(rec.getSaveDepth()).toBe(0);
+          expect(layout.slideCount).toBe(3);
+          expect(layout.canvasWidth).toBe(layout.slideWidth * 3);
+          const badgeTexts = rec.ops
+            .filter((o) => o.op === "fillText")
+            .map((o) => String(o.args[0]));
+          expect(badgeTexts.slice(-3)).toEqual(["1", "2", "3"]);
+          expect(rec.ops.some((o) => o.op === "setLineDash")).toBe(true);
+        }
+      }
+    }
+
+    // Exhaustive check across aspectRatios × slideCounts (1..10) on single template
+    for (const aspectRatio of aspectRatios) {
+      for (const slides of slideCounts) {
+        const cfg = createDefaultConfig();
+        cfg.aspectRatio = aspectRatio;
+        cfg.carouselSlides = slides;
+        cfg.template = "single";
+        cfg.panes[0].photoId = "p1";
+
+        const rec = createRecordingContext();
+        const layout = renderLayoutToContext(rec.ctx, cfg, imgs, {
+          renderScale: 0.15,
+          showSelectionOutline: false,
+          showCarouselGuides: slides > 1,
+          showPlaceholders: false,
+        });
+        expect(rec.getSaveDepth()).toBe(0);
+        expect(layout.slideCount).toBe(slides);
+        const expectedBadges =
+          slides > 1
+            ? Array.from({ length: slides }, (_, i) => String(i + 1))
+            : [];
+        const badgeTexts = rec.ops
+          .filter((o) => o.op === "fillText")
+          .map((o) => String(o.args[0]));
+        expect(badgeTexts).toEqual(expectedBadges);
+      }
+    }
   });
 });

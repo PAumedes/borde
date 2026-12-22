@@ -63,6 +63,7 @@ export function PreviewCanvas({
       maxDimension: PREVIEW_MAX_DIM,
       selectedPaneIndex: paneCount > 1 ? selectedPane : null,
       showSelectionOutline: paneCount > 1,
+      showCarouselGuides: config.carouselSlides > 1,
     });
   }, [config, loadedImages, selectedPane, paneCount]);
 

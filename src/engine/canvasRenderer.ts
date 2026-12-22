@@ -29,6 +29,8 @@ export interface RenderOptions {
   selectedPaneIndex?: number | null;
   /** Whether to draw the active-pane selection outline */
   showSelectionOutline?: boolean;
+  /** Whether to draw carousel slide-cut guides in preview (never set for export) */
+  showCarouselGuides?: boolean;
   /** Show empty pane placeholders (defaults to true when maxDimension is set) */
   showPlaceholders?: boolean;
   /** Localized placeholder hint text shown on empty panes */
@@ -39,6 +41,7 @@ export interface ContextRenderOptions {
   renderScale: number;
   selectedPaneIndex?: number | null;
   showSelectionOutline?: boolean;
+  showCarouselGuides?: boolean;
   showPlaceholders?: boolean;
   emptyPaneHint?: string;
 }
@@ -203,6 +206,7 @@ export function renderLayoutToContext(
     renderScale,
     selectedPaneIndex = null,
     showSelectionOutline = false,
+    showCarouselGuides = false,
     showPlaceholders = false,
   } = options;
   const w = Math.max(1, Math.round(layout.canvasWidth * renderScale));
@@ -333,7 +337,7 @@ export function renderLayoutToContext(
   }
 
   // 7. Carousel slide-cut guides (preview only — never baked into exported JPEGs)
-  if (showSelectionOutline && layout.slideCount > 1) {
+  if (showCarouselGuides && layout.slideCount > 1) {
     drawCarouselSlideGuides(ctx, layout, renderScale);
   }
 
@@ -366,6 +370,7 @@ export function renderLayoutToCanvas(
     renderScale,
     selectedPaneIndex: options.selectedPaneIndex ?? null,
     showSelectionOutline: options.showSelectionOutline ?? false,
+    showCarouselGuides: options.showCarouselGuides ?? false,
     showPlaceholders: options.showPlaceholders ?? Boolean(maxDim),
     emptyPaneHint: options.emptyPaneHint,
   });
@@ -400,6 +405,7 @@ export async function downloadLayoutAsJpeg(
 
   renderLayoutToCanvas(canvas, config, images, {
     showSelectionOutline: false,
+    showCarouselGuides: false,
     showPlaceholders: false,
   });
 
