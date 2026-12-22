@@ -52,6 +52,12 @@ import {
   saveCustomPresets,
   type BordePreset,
 } from "./engine/presets";
+import {
+  loadLastConfig,
+  loadSavedLocale,
+  saveLastConfig,
+  saveSavedLocale,
+} from "./engine/sessionPrefs";
 import type {
   AspectRatioId,
   ExportConfig,
@@ -85,11 +91,13 @@ function detectInitialLocale(): Locale {
     const params = new URLSearchParams(window.location.search);
     const paramLang = params.get("lang");
     if (paramLang === "es" || paramLang === "en") return paramLang;
+    const saved = loadSavedLocale();
+    if (saved) return saved;
     if (navigator.language?.toLowerCase().startsWith("es")) return "es";
   } catch {
     // UXP may restrict window.location.search
   }
-  return "en";
+  return loadSavedLocale() ?? "en";
 }
 
 export function App() {
@@ -97,7 +105,7 @@ export function App() {
 
   const [locale, setLocale] = useState<Locale>(detectInitialLocale);
   const [history, setHistory] = useState(() =>
-    createHistory(createDefaultConfig())
+    createHistory(loadLastConfig() ?? createDefaultConfig())
   );
   const config = history.present;
   const undoAvailable = canUndo(history);
@@ -130,14 +138,20 @@ export function App() {
     [config.template]
   );
 
-  // Sync <html lang> with active locale
+  // Sync <html lang> and persist preferred locale
   useEffect(() => {
+    saveSavedLocale(locale);
     try {
       document.documentElement.lang = locale;
     } catch {
       // Ignore in restricted hosts
     }
   }, [locale]);
+
+  // Persist last-used framing, grain, and export settings across sessions
+  useEffect(() => {
+    saveLastConfig(config);
+  }, [config]);
 
   // Revoke any owned blob: Object URLs on unmount
   useEffect(() => {
