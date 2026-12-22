@@ -15,6 +15,8 @@ export const translations = {
     "app.restoredStatus": "Settings restored to defaults.",
     "slider.doubleClickReset": "Double-click to reset to default",
     "canvas.tooltip": "Click a pane to select, drag to pan, scroll to zoom",
+    "canvas.dropHere": "Drop photos to load",
+    "canvas.dropOntoPane": "Drop photo onto Pane {n}",
     "pane.label": "Pane {n}",
     "pane.zoom": "Zoom {value}×",
     "pane.fill": "Fill",
@@ -144,6 +146,8 @@ export const translations = {
     "slider.doubleClickReset": "Doble clic para restablecer",
     "canvas.tooltip":
       "Haz clic en un panel para seleccionarlo, arrastra para mover, rueda para zoom",
+    "canvas.dropHere": "Suelta fotos para cargar",
+    "canvas.dropOntoPane": "Soltar foto en Panel {n}",
     "pane.label": "Panel {n}",
     "pane.zoom": "Zoom {value}×",
     "pane.fill": "Cubrir",

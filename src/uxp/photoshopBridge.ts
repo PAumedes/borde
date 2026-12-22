@@ -28,6 +28,7 @@ import {
 } from "./descriptors";
 import {
   fetchPhotoshopDocumentThumbnails,
+  readUxpFilePreviewUrl,
   type UxpImagingModule,
 } from "./thumbnails";
 
@@ -60,6 +61,9 @@ export interface PsDocument {
 
 export interface UxpModule {
   storage: {
+    formats?: {
+      binary?: unknown;
+    };
     localFileSystem: {
       getFileForOpening: (options: {
         allowMultiple?: boolean;
@@ -81,6 +85,7 @@ export interface UxpFileEntry {
   name: string;
   nativePath: string;
   isFile: boolean;
+  read?: (options?: { format?: unknown }) => Promise<ArrayBuffer | string>;
 }
 
 export type PhotoshopBuildOutcome =
@@ -178,21 +183,26 @@ export async function loadPhotoshopDocumentThumbnails(
 
 export async function pickUxpLocalPhotos(): Promise<PhotoAsset[]> {
   if (!isUxpEnvironment()) return [];
-  const result = await getUxp().storage.localFileSystem.getFileForOpening({
+  const uxp = getUxp();
+  const result = await uxp.storage.localFileSystem.getFileForOpening({
     allowMultiple: true,
     types: ["jpg", "jpeg", "png", "tif", "tiff", "psd", "webp"],
   });
   if (!result) return [];
   const entries = Array.isArray(result) ? result : [result];
-  return entries.map((entry, idx) => ({
-    id: `uxp-file-${Date.now()}-${idx}`,
-    name: entry.name,
-    width: 0,
-    height: 0,
-    previewUrl: "",
-    nativePath: entry.nativePath,
-    uxpFileEntry: entry,
-  }));
+  const binaryFormat = uxp.storage.formats?.binary;
+  const stamp = Date.now();
+  return Promise.all(
+    entries.map(async (entry, idx) => ({
+      id: `uxp-file-${stamp}-${idx}`,
+      name: entry.name,
+      width: 0,
+      height: 0,
+      previewUrl: await readUxpFilePreviewUrl(entry, binaryFormat),
+      nativePath: entry.nativePath,
+      uxpFileEntry: entry,
+    }))
+  );
 }
 
 type BatchPlayRunner = (

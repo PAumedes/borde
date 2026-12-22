@@ -70,6 +70,21 @@ export function assignImportedPhotos(
   return next;
 }
 
+const IMAGE_FILE_EXT_RE = /\.(jpe?g|png|webp|gif|avif|heic|heif|tiff?)$/i;
+
+/**
+ * Filters a list of dropped or picked file descriptors down to supported image files.
+ */
+export function filterImageFiles<T extends { name: string; type: string }>(
+  files: readonly T[]
+): T[] {
+  return files.filter(
+    (file) =>
+      file.type.toLowerCase().startsWith("image/") ||
+      IMAGE_FILE_EXT_RE.test(file.name)
+  );
+}
+
 /**
  * Returns the indices of visible panes whose assigned photo ID is missing from `availablePhotos`.
  */

@@ -1,4 +1,4 @@
-import type { PsDocument, UxpPsModule } from "./photoshopBridge";
+import type { PsDocument, UxpFileEntry, UxpPsModule } from "./photoshopBridge";
 
 export interface UxpImageData {
   width: number;
@@ -112,4 +112,53 @@ export async function fetchPhotoshopDocumentThumbnails(
   );
 
   return result;
+}
+
+const DECODABLE_MIME_BY_EXT: Readonly<Record<string, string>> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+const MAX_UXP_PREVIEW_BYTES = 15 * 1024 * 1024;
+const BASE64_CHUNK_BYTES = 0x8000;
+
+export function inferImageMimeType(fileName: string): string | null {
+  const dot = fileName.lastIndexOf(".");
+  if (dot < 0 || dot === fileName.length - 1) return null;
+  const ext = fileName.slice(dot + 1).toLowerCase();
+  return DECODABLE_MIME_BY_EXT[ext] ?? null;
+}
+
+export function arrayBufferToDataUrl(
+  buffer: ArrayBuffer,
+  mime: string
+): string {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength === 0) return "";
+  const chunks: string[] = [];
+  for (let offset = 0; offset < bytes.byteLength; offset += BASE64_CHUNK_BYTES) {
+    const slice = bytes.subarray(offset, offset + BASE64_CHUNK_BYTES);
+    chunks.push(String.fromCharCode(...slice));
+  }
+  return encodeBase64ToDataUrl(btoa(chunks.join("")), mime);
+}
+
+export async function readUxpFilePreviewUrl(
+  entry: UxpFileEntry,
+  binaryFormat: unknown,
+  maxBytes = MAX_UXP_PREVIEW_BYTES
+): Promise<string> {
+  const mime = inferImageMimeType(entry.name);
+  if (!mime || typeof entry.read !== "function") return "";
+  try {
+    const data = await entry.read({ format: binaryFormat });
+    if (!(data instanceof ArrayBuffer) || data.byteLength === 0) return "";
+    if (data.byteLength > maxBytes) return "";
+    return arrayBufferToDataUrl(data, mime);
+  } catch {
+    return "";
+  }
 }

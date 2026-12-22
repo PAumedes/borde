@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  arrayBufferToDataUrl,
   computeThumbnailSize,
   encodeBase64ToDataUrl,
   fetchPhotoshopDocumentThumbnails,
+  inferImageMimeType,
+  readUxpFilePreviewUrl,
   type UxpImagingModule,
 } from "./thumbnails";
-import type { PsDocument, UxpPsModule } from "./photoshopBridge";
+import type { PsDocument, UxpFileEntry, UxpPsModule } from "./photoshopBridge";
 
 describe("Photoshop UXP document thumbnails", () => {
   it("computes aspect-preserving thumbnail sizes without upscaling", () => {
@@ -102,5 +105,38 @@ describe("Photoshop UXP document thumbnails", () => {
     expect(map.get(3)).toBe("data:image/jpeg;base64,BASE64_DOC_3");
     expect(dispose1).toHaveBeenCalledTimes(1);
     expect(dispose3).toHaveBeenCalledTimes(1);
+  });
+
+  it("infers decodable raster MIME types and skips non-browser formats like PSD/TIFF", () => {
+    expect(inferImageMimeType("photo.JPG")).toBe("image/jpeg");
+    expect(inferImageMimeType("scan.png")).toBe("image/png");
+    expect(inferImageMimeType("frame.webp")).toBe("image/webp");
+    expect(inferImageMimeType("master.psd")).toBeNull();
+    expect(inferImageMimeType("archive.tiff")).toBeNull();
+  });
+
+  it("encodes binary ArrayBuffers to data URLs and reads UXP file entries safely", async () => {
+    const bytes = new Uint8Array([72, 101, 108, 108, 111]); // "Hello"
+    expect(arrayBufferToDataUrl(bytes.buffer, "image/jpeg")).toBe(
+      "data:image/jpeg;base64,SGVsbG8="
+    );
+
+    const jpgEntry: UxpFileEntry = {
+      name: "street.jpg",
+      nativePath: "/photos/street.jpg",
+      isFile: true,
+      read: vi.fn(async () => bytes.buffer),
+    };
+    const url = await readUxpFilePreviewUrl(jpgEntry, "binary");
+    expect(url).toBe("data:image/jpeg;base64,SGVsbG8=");
+
+    const psdEntry: UxpFileEntry = {
+      name: "layered.psd",
+      nativePath: "/photos/layered.psd",
+      isFile: true,
+      read: vi.fn(async () => bytes.buffer),
+    };
+    expect(await readUxpFilePreviewUrl(psdEntry, "binary")).toBe("");
+    expect(psdEntry.read).not.toHaveBeenCalled();
   });
 });

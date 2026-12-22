@@ -1,9 +1,12 @@
 import {
   useEffect,
   useRef,
+  useState,
+  type DragEvent as ReactDragEvent,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
+import { filterImageFiles } from "../engine/assignments";
 import { renderLayoutToCanvas } from "../engine/canvasRenderer";
 import { computePaneFrameGeometry } from "../engine/frames";
 import { clamp, createDefaultPane, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
@@ -22,6 +25,7 @@ interface PreviewCanvasProps {
   onSelectPane: (index: number) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
   onSwapPanes: () => void;
+  onDropFiles?: (files: File[], targetPane: number) => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
@@ -38,9 +42,12 @@ export function PreviewCanvas({
   onSelectPane,
   onUpdatePane,
   onSwapPanes,
+  onDropFiles,
   t,
 }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [dropHoverPane, setDropHoverPane] = useState<number | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const dragStateRef = useRef<{
     paneIndex: number;
     startX: number;
@@ -136,11 +143,43 @@ export function PreviewCanvas({
     });
   };
 
+  const handleDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!onDropFiles || !e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setIsDraggingFile(true);
+    setDropHoverPane(hitTestPane(e.clientX, e.clientY));
+  };
+
+  const handleDragLeave = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDraggingFile(false);
+      setDropHoverPane(null);
+    }
+  };
+
+  const handleDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (!onDropFiles) return;
+    e.preventDefault();
+    const targetPane = hitTestPane(e.clientX, e.clientY) ?? selectedPane;
+    setIsDraggingFile(false);
+    setDropHoverPane(null);
+    const images = filterImageFiles(Array.from(e.dataTransfer.files));
+    if (images.length > 0) {
+      onDropFiles(images, targetPane);
+    }
+  };
+
   const activePane = config.panes[selectedPane] ?? config.panes[0];
 
   return (
     <section className="preview-column">
-      <div className="canvas-stage">
+      <div
+        className={`canvas-stage ${isDraggingFile ? "drop-active" : ""}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         <canvas
           ref={canvasRef}
           className="preview-canvas"
@@ -151,6 +190,13 @@ export function PreviewCanvas({
           onWheel={handleWheel}
           title={t("canvas.tooltip")}
         />
+        {isDraggingFile && (
+          <div className="drop-badge">
+            {paneCount > 1 && dropHoverPane != null
+              ? t("canvas.dropOntoPane", { n: dropHoverPane + 1 })
+              : t("canvas.dropHere")}
+          </div>
+        )}
       </div>
 
       <div className="pane-toolbar">

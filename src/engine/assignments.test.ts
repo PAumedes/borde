@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assignImportedPhotos,
+  filterImageFiles,
   findMissingAssignedPanes,
   reconcilePaneAssignments,
   resolvePaneSourceId,
@@ -61,5 +62,20 @@ describe("pane photo assignment policy", () => {
     expect(reconciled[0].photoId).toBeNull();
     expect(reconciled[1].photoId).toBe("open-doc");
     expect(findMissingAssignedPanes(reconciled, 2, "multi", available)).toEqual([]);
+  });
+
+  it("filters dropped files to supported images by MIME type or extension", () => {
+    const files = [
+      { name: "sunset.jpg", type: "image/jpeg" },
+      { name: "notes.txt", type: "text/plain" },
+      { name: "scan.PNG", type: "" },
+      { name: "archive.zip", type: "application/zip" },
+      { name: "film.webp", type: "image/webp" },
+    ];
+    expect(filterImageFiles(files).map((f) => f.name)).toEqual([
+      "sunset.jpg",
+      "scan.PNG",
+      "film.webp",
+    ]);
   });
 });

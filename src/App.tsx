@@ -363,37 +363,46 @@ export function App() {
     [commitConfig]
   );
 
+  const importBrowserFiles = useCallback(
+    (files: readonly File[], targetPane: number) => {
+      if (files.length === 0) return;
+
+      const newAssets: PhotoAsset[] = files.map((file, idx) => {
+        const url = URL.createObjectURL(file);
+        ownedUrlsRef.current.add(url);
+        return {
+          id: `upload-${Date.now()}-${idx}`,
+          name: file.name,
+          width: 1080,
+          height: 1080,
+          previewUrl: url,
+        };
+      });
+
+      setPhotos((prev) => [...newAssets, ...prev]);
+      setSelectedPane(targetPane);
+      commitConfig((prev) => ({
+        ...prev,
+        panes: assignImportedPhotos(
+          prev.panes,
+          newAssets,
+          prev.sourceMode,
+          targetPane,
+          templateDef.paneCount
+        ),
+      }));
+      setStatusMessage({
+        key: "status.loadedPhotos",
+        params: { count: newAssets.length },
+      });
+    },
+    [commitConfig, templateDef.paneCount]
+  );
+
   const handleBrowserUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
-    const newAssets: PhotoAsset[] = Array.from(files).map((file, idx) => {
-      const url = URL.createObjectURL(file);
-      ownedUrlsRef.current.add(url);
-      return {
-        id: `upload-${Date.now()}-${idx}`,
-        name: file.name,
-        width: 1080,
-        height: 1080,
-        previewUrl: url,
-      };
-    });
-
-    setPhotos((prev) => [...newAssets, ...prev]);
-    commitConfig((prev) => ({
-      ...prev,
-      panes: assignImportedPhotos(
-        prev.panes,
-        newAssets,
-        prev.sourceMode,
-        selectedPane,
-        templateDef.paneCount
-      ),
-    }));
-    setStatusMessage({
-      key: "status.loadedPhotos",
-      params: { count: newAssets.length },
-    });
+    importBrowserFiles(Array.from(files), selectedPane);
     e.target.value = "";
   };
 
@@ -628,6 +637,7 @@ export function App() {
           onSelectPane={setSelectedPane}
           onUpdatePane={updatePane}
           onSwapPanes={handleSwapPanes}
+          onDropFiles={!inUxp ? importBrowserFiles : undefined}
           t={t}
         />
 
