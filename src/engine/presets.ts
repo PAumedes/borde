@@ -205,6 +205,47 @@ export function deleteCustomPreset(
   return presets.filter((p) => p.id !== id);
 }
 
+function arePresetSettingsEqual(a: PresetSettings, b: PresetSettings): boolean {
+  return (
+    a.aspectRatio === b.aspectRatio &&
+    a.customWidth === b.customWidth &&
+    a.customHeight === b.customHeight &&
+    a.scale === b.scale &&
+    a.template === b.template &&
+    Math.abs(a.splitRatio - b.splitRatio) < 1e-6 &&
+    a.sourceMode === b.sourceMode &&
+    a.backgroundColor.toUpperCase() === b.backgroundColor.toUpperCase() &&
+    a.passePartout.marginPercent === b.passePartout.marginPercent &&
+    a.passePartout.galleryOffsetPercent === b.passePartout.galleryOffsetPercent &&
+    a.passePartout.gutterPx === b.passePartout.gutterPx &&
+    a.passePartout.keylinePx === b.passePartout.keylinePx &&
+    a.passePartout.keylineColor.toUpperCase() ===
+      b.passePartout.keylineColor.toUpperCase() &&
+    a.frame.style === b.frame.style &&
+    a.frame.caption === b.frame.caption &&
+    a.frame.showShadow === b.frame.showShadow &&
+    a.frame.rotated === b.frame.rotated &&
+    a.grain.amount === b.grain.amount &&
+    a.grain.size === b.grain.size &&
+    a.grain.roughness === b.grain.roughness &&
+    a.grain.monochrome === b.grain.monochrome &&
+    a.grain.target === b.grain.target
+  );
+}
+
+export function findMatchingPresetId(
+  config: LayoutConfig,
+  presets: readonly BordePreset[]
+): string | null {
+  const current = extractPresetSettings(config);
+  for (const preset of presets) {
+    if (arePresetSettingsEqual(current, preset.settings)) {
+      return preset.id;
+    }
+  }
+  return null;
+}
+
 function getDefaultStorage(): StorageLike | null {
   try {
     return typeof localStorage !== "undefined" ? localStorage : null;

@@ -5,6 +5,7 @@ import {
   BUILT_IN_PRESETS,
   createCustomPreset,
   deleteCustomPreset,
+  findMatchingPresetId,
   loadCustomPresets,
   saveCustomPresets,
   type StorageLike,
@@ -75,5 +76,19 @@ describe("curated and custom presets engine", () => {
     expect(loadCustomPresets(corruptStorage)).toEqual([]);
     expect(() => saveCustomPresets([], corruptStorage)).not.toThrow();
     expect(loadCustomPresets(null)).toEqual([]);
+  });
+
+  it("detects when current config matches an active preset and clears once modified", () => {
+    const base = createDefaultConfig();
+    const portra = BUILT_IN_PRESETS.find((p) => p.id === "portra-35mm")!;
+    const applied = applyPresetPreservingPhotos(base, portra);
+
+    expect(findMatchingPresetId(applied, BUILT_IN_PRESETS)).toBe("portra-35mm");
+
+    const tweaked = {
+      ...applied,
+      grain: { ...applied.grain, amount: 88 },
+    };
+    expect(findMatchingPresetId(tweaked, BUILT_IN_PRESETS)).toBeNull();
   });
 });

@@ -36,7 +36,7 @@ The same TypeScript + React codebase runs in two environments:
 - `src/components/TemplateIcon.tsx` — SVG icons for templates
 - `src/App.tsx`, `src/styles.css` — Panel UI (responsive for both desktop preview and narrow 360px docked Photoshop panel)
 - `.github/workflows/ci.yml` — Typecheck, unit tests, web + UXP build, and `.ccx` artifact upload
-- `.github/workflows/release.yml` — Builds and attaches `ig-frame-studio-<tag>.ccx` on `v*` tag pushes
+- `.github/workflows/release.yml` — Builds and attaches `borde-<tag>.ccx` on `v*` tag pushes
 
 ## Commands
 

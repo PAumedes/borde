@@ -1,6 +1,10 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { ASPECT_RATIO_PRESETS, TEMPLATES } from "../engine/layout";
-import { BUILT_IN_PRESETS, type BordePreset } from "../engine/presets";
+import {
+  BUILT_IN_PRESETS,
+  findMatchingPresetId,
+  type BordePreset,
+} from "../engine/presets";
 import type {
   AspectRatioId,
   LayoutConfig,
@@ -24,6 +28,7 @@ interface LayoutTabProps {
   onApplyPreset: (preset: BordePreset) => void;
   onSavePreset: (name: string) => void;
   onDeletePreset: (id: string) => void;
+  onShareLook?: () => void;
   onSelectTemplate: (id: TemplateId) => void;
   onSelectAspect: (id: AspectRatioId) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
@@ -44,6 +49,7 @@ export function LayoutTab({
   onApplyPreset,
   onSavePreset,
   onDeletePreset,
+  onShareLook,
   onSelectTemplate,
   onSelectAspect,
   onUpdatePane,
@@ -56,6 +62,10 @@ export function LayoutTab({
   const [savingPreset, setSavingPreset] = useState(false);
   const [presetNameDraft, setPresetNameDraft] = useState("");
   const targetPaneIdx = config.sourceMode === "single" ? 0 : selectedPane;
+  const activePresetId = useMemo(
+    () => findMatchingPresetId(config, [...BUILT_IN_PRESETS, ...customPresets]),
+    [config, customPresets]
+  );
 
   const handleConfirmSavePreset = () => {
     const trimmed = presetNameDraft.trim();
@@ -70,13 +80,25 @@ export function LayoutTab({
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("preset.title")}</span>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => setSavingPreset((open) => !open)}
-          >
-            {t("preset.save")}
-          </button>
+          <div className="action-row">
+            {!inUxp && onShareLook && (
+              <button
+                type="button"
+                className="secondary-btn"
+                title={t("preset.shareTitle")}
+                onClick={onShareLook}
+              >
+                {t("preset.share")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => setSavingPreset((open) => !open)}
+            >
+              {t("preset.save")}
+            </button>
+          </div>
         </div>
 
         {savingPreset && (
@@ -110,7 +132,8 @@ export function LayoutTab({
             <button
               key={preset.id}
               type="button"
-              className="pill-btn"
+              className={`pill-btn ${activePresetId === preset.id ? "active" : ""}`}
+              aria-pressed={activePresetId === preset.id}
               onClick={() => onApplyPreset(preset)}
             >
               {preset.nameKey ? t(preset.nameKey) : preset.name}
@@ -120,7 +143,8 @@ export function LayoutTab({
             <span key={preset.id} className="preset-chip">
               <button
                 type="button"
-                className="pill-btn"
+                className={`pill-btn ${activePresetId === preset.id ? "active" : ""}`}
+                aria-pressed={activePresetId === preset.id}
                 onClick={() => onApplyPreset(preset)}
               >
                 {preset.name}

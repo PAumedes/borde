@@ -51,6 +51,7 @@ import {
   saveCustomPresets,
   type BordePreset,
 } from "./engine/presets";
+import { buildShareableLookUrl, decodeLookParam } from "./engine/shareUrl";
 import type {
   AspectRatioId,
   ExportConfig,
@@ -91,12 +92,31 @@ function detectInitialLocale(): Locale {
   return "en";
 }
 
+function createInitialConfig(): LayoutConfig {
+  const base = createDefaultConfig();
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const decoded = decodeLookParam(params.get("look"));
+    if (decoded) {
+      return applyPresetPreservingPhotos(base, {
+        id: "shared-url",
+        name: "Shared",
+        builtIn: false,
+        settings: decoded,
+      });
+    }
+  } catch {
+    // Ignore in restricted hosts
+  }
+  return base;
+}
+
 export function App() {
   const inUxp = useMemo(() => isUxpEnvironment(), []);
 
   const [locale, setLocale] = useState<Locale>(detectInitialLocale);
   const [history, setHistory] = useState(() =>
-    createHistory(createDefaultConfig())
+    createHistory(createInitialConfig())
   );
   const config = history.present;
   const undoAvailable = canUndo(history);
@@ -298,6 +318,20 @@ export function App() {
       return next;
     });
   }, []);
+
+  const handleShareLook = useCallback(async () => {
+    try {
+      const url = buildShareableLookUrl(window.location.href, config, locale);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setStatusMessage({ key: "status.shareCopied" });
+      } else {
+        setStatusMessage({ key: "status.shareFailed" });
+      }
+    } catch {
+      setStatusMessage({ key: "status.shareFailed" });
+    }
+  }, [config, locale]);
 
   // Workspace keyboard shortcuts: Undo/Redo, Arrow pan, +/- zoom, 0 reset, 1..3 panes
   useEffect(() => {
@@ -777,6 +811,7 @@ export function App() {
                 onApplyPreset={handleApplyPreset}
                 onSavePreset={handleSavePreset}
                 onDeletePreset={handleDeletePreset}
+                onShareLook={!inUxp ? handleShareLook : undefined}
                 onSelectTemplate={handleSelectTemplate}
                 onSelectAspect={handleSelectAspect}
                 onUpdatePane={updatePane}
