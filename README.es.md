@@ -33,10 +33,11 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 
 ## Qué incluye Borde
 
-- **Marcos Instantáneos, Diapositiva y Película**: Proporciones auténticas para **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide** y **Diapositiva Kodak Ektachrome** (con borde separado, sombra sutil, rotación y sello de archivo opcional), más tiras planas de **Película 35mm** y **Película 70mm**.
+- **Marcos Instantáneos, Diapositiva y Película**: Proporciones auténticas para **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide** y **Diapositiva Kodak Ektachrome** (con borde separado, sombra sutil, rotación y texto al pie por panel), más tiras planas de **Película 35mm** y **Película 70mm**.
 - **Passe-Partout de Galería**: Margen exterior uniforme, desfase inferior estilo museo, separación interna, filete interior fino y fondo blanco, negro, crema o tomado de tu foto (en vista previa web).
 - **Duplas y Trípticos (Varias Fotos o Una Foto)**: Simple, Lado a Lado, Apilada, Entera + Detalle, 3 Columnas, 3 Filas, Destacada Izq. y Destacada Sup.
-- **Relaciones de Aspecto para Instagram**: `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` (`1080×1920`), tamaño personalizado y escala `1×` / `2×`.
+- **Preajustes Visuales y Control Preciso**: Pestaña dedicada de **Preajustes** con tarjetas de vista previa para estilos curados y propios, arrastrar y soltar fotos sobre cualquier panel, doble clic en deslizadores para restablecer, Deshacer/Restaurar y atajos de teclado (`1–3`, flechas, `+/-`, `0`).
+- **Relaciones de Aspecto para Instagram**: `4:5` (`1080×1350`), `3:4` (`1080×1440`), `1:1` (`1080×1080`), `1.91:1` (`1080×566`), `9:16` (`1080×1920`) y dimensiones personalizadas en píxeles.
 - **Grano de Película No Destructivo**: Cantidad, Tamaño, Rugosidad, modo Monocromático y *Solo Fotos* vs *Lienzo Completo* — en Photoshop como capa de gris neutro al 50% en modo Luz Suave.
 - **Exportación Segura**: Exporta JPEG sRGB de 8 bits o crea un documento nuevo en capas en Photoshop (Objetos Inteligentes + máscaras) sin modificar jamás tus archivos originales.
 - **Bilingüe (`EN` / `ES`)**: Cambio inmediato de idioma en la aplicación, la ayuda integrada y la web de documentación.

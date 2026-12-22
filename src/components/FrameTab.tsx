@@ -1,4 +1,8 @@
-import { FRAME_STYLES, getFrameStyleDef } from "../engine/frames";
+import {
+  FRAME_STYLES,
+  getFrameStyleDef,
+  resolvePaneCaption,
+} from "../engine/frames";
 import { HexColorField } from "./HexColorField";
 import { ResettableSlider } from "./ResettableSlider";
 import { BACKGROUND_SWATCHES, createDefaultConfig } from "../engine/layout";
@@ -9,6 +13,7 @@ import type {
   FrameConfig,
   FrameStyleId,
   LayoutConfig,
+  PaneState,
   PassePartoutConfig,
 } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
@@ -17,8 +22,10 @@ interface FrameTabProps {
   config: LayoutConfig;
   layout: ComputedLayout;
   paneCount: number;
+  selectedPane: number;
   inUxp: boolean;
   onPatchFrame: (patch: Partial<FrameConfig>) => void;
+  onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
   onPatchPassePartout: (patch: Partial<PassePartoutConfig>) => void;
   onChangeBackground: (hex: string) => void;
   onEyedropper: () => void;
@@ -94,8 +101,10 @@ export function FrameTab({
   config,
   layout,
   paneCount,
+  selectedPane,
   inUxp,
   onPatchFrame,
+  onUpdatePane,
   onPatchPassePartout,
   onChangeBackground,
   onEyedropper,
@@ -132,14 +141,28 @@ export function FrameTab({
         {isPaperCard && (
           <>
             <label className="field">
-              <span>{t("frame.caption")}</span>
+              <span>
+                {paneCount > 1
+                  ? t("frame.captionPane", { n: selectedPane + 1 })
+                  : t("frame.caption")}
+              </span>
               <input
                 type="text"
                 className="text-input"
                 maxLength={48}
                 placeholder={t("frame.captionPlaceholder")}
-                value={frame.caption}
-                onChange={(e) => onPatchFrame({ caption: e.target.value })}
+                value={
+                  paneCount > 1
+                    ? resolvePaneCaption(config.panes[selectedPane], frame.caption)
+                    : frame.caption
+                }
+                onChange={(e) => {
+                  if (paneCount > 1) {
+                    onUpdatePane(selectedPane, { caption: e.target.value });
+                  } else {
+                    onPatchFrame({ caption: e.target.value });
+                  }
+                }}
               />
             </label>
 

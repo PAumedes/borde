@@ -1,4 +1,4 @@
-import type { FrameStyleId, Rect } from "./types";
+import type { FrameStyleId, PaneState, Rect } from "./types";
 
 export type FrameFamily = "gallery" | "paper-card" | "film-strip";
 
@@ -180,6 +180,13 @@ export const FRAME_STYLES: readonly FrameStyleDefinition[] = Object.freeze(
     ] satisfies FrameStyleDefinition[]
   ).map((s) => Object.freeze(s))
 );
+
+export function resolvePaneCaption(
+  pane: PaneState | undefined,
+  fallbackCaption: string
+): string {
+  return pane?.caption !== undefined ? pane.caption : fallbackCaption;
+}
 
 export function getFrameStyleDef(id: FrameStyleId): FrameStyleDefinition {
   return FRAME_STYLES.find((s) => s.id === id) ?? FRAME_STYLES[0];

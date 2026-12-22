@@ -365,6 +365,46 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
     ).toBe(true);
   });
 
+  it("renders independent per-pane captions on multi-photo paper-card layouts", async () => {
+    const state: MockState = {
+      docs: [{ id: 10, title: "roll.psd", width: 3000, height: 2000 }],
+      activeDoc: { id: 10, title: "roll.psd", width: 3000, height: 2000 },
+      calls: [],
+      nextDocId: 11,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.template = "diptych-col";
+    cfg.frame.style = "polaroid-600";
+    cfg.panes[0].photoId = "ps-doc-10";
+    cfg.panes[1].photoId = "ps-doc-10";
+    cfg.panes[0].caption = "ROLL 01";
+    cfg.panes[1].caption = "ROLL 02";
+
+    const asset: PhotoAsset = {
+      id: "ps-doc-10",
+      name: "roll.psd",
+      width: 3000,
+      height: 2000,
+      previewUrl: "",
+      psDocumentId: 10,
+    };
+
+    await runPhotoshopBuild(cfg, [asset]);
+
+    const textKeys = state.calls
+      .filter(
+        (c) =>
+          c._obj === "make" &&
+          (c.using as Record<string, unknown> | undefined)?._obj === "textLayer"
+      )
+      .map((c) => (c.using as Record<string, unknown>).textKey);
+
+    expect(textKeys).toEqual(["ROLL 01", "ROLL 02"]);
+  });
+
   it("punches sprocket cutouts and omits dropShadow for 35mm film strip frames", async () => {
     const state: MockState = {
       docs: [{ id: 10, title: "street.psd", width: 3000, height: 2000 }],

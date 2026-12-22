@@ -2,7 +2,7 @@ import {
   findMissingAssignedPanes,
   resolvePaneSourceId,
 } from "../engine/assignments";
-import { computePaneFrameGeometry } from "../engine/frames";
+import { computePaneFrameGeometry, resolvePaneCaption } from "../engine/frames";
 import { computeImagePlacement, computeLayout } from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
 import {
@@ -425,9 +425,10 @@ async function buildPaneLayer(
     await bp([paneEffects], `Apply layer effects to Pane ${paneIndex + 1}`);
   }
 
-  if (frameGeom.family === "paper-card" && config.frame.caption.trim()) {
+  const paneCaption = resolvePaneCaption(paneState, config.frame.caption);
+  if (frameGeom.family === "paper-card" && paneCaption.trim()) {
     const captionSteps = buildCaptionTextLayerDescriptors(
-      config.frame.caption,
+      paneCaption,
       frameGeom.chinRect,
       canvasWidth,
       canvasHeight,

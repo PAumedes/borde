@@ -173,7 +173,8 @@ export function isDefaultConfig(config: LayoutConfig): boolean {
         pane.fitMode === baseline.panes[idx].fitMode &&
         pane.zoom === baseline.panes[idx].zoom &&
         pane.panX === baseline.panes[idx].panX &&
-        pane.panY === baseline.panes[idx].panY
+        pane.panY === baseline.panes[idx].panY &&
+        (pane.caption ?? "") === (baseline.panes[idx].caption ?? "")
     )
   );
 }

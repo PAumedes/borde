@@ -801,8 +801,10 @@ export function App() {
                 config={config}
                 layout={layout}
                 paneCount={templateDef.paneCount}
+                selectedPane={selectedPane}
                 inUxp={inUxp}
                 onPatchFrame={patchFrame}
+                onUpdatePane={updatePane}
                 onPatchPassePartout={patchPassePartout}
                 onChangeBackground={(hex) =>
                   patchConfig({ backgroundColor: hex })

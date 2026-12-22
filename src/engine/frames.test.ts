@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computePaneFrameGeometry, FRAME_STYLES } from "./frames";
+import {
+  computePaneFrameGeometry,
+  FRAME_STYLES,
+  resolvePaneCaption,
+} from "./frames";
 import { computeLayout, createDefaultConfig } from "./layout";
 import { createTranslator } from "../i18n/translations";
 import type { TranslationKey } from "../i18n/translations";
@@ -169,5 +173,22 @@ describe("instant & film photo frame geometry", () => {
       expect(en).not.toBe(key);
       expect(es).not.toBe(key);
     }
+  });
+
+  it("resolves per-pane captions with fallback to frame caption and respects empty overrides", () => {
+    const basePane = {
+      photoId: "p1",
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      fitMode: "cover" as const,
+    };
+
+    expect(resolvePaneCaption(basePane, "Buenos Aires")).toBe("Buenos Aires");
+    expect(resolvePaneCaption({ ...basePane, caption: "Mendoza" }, "Buenos Aires")).toBe(
+      "Mendoza"
+    );
+    expect(resolvePaneCaption({ ...basePane, caption: "" }, "Buenos Aires")).toBe("");
+    expect(resolvePaneCaption(undefined, "Salta")).toBe("Salta");
   });
 });

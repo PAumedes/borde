@@ -64,6 +64,8 @@ export interface PaneState {
   zoom: number; // 1.0 to 4.0
   panX: number; // -1.0 to 1.0
   panY: number; // -1.0 to 1.0
+  /** Optional per-pane caption override for multi-photo instant/diapo frames */
+  caption?: string;
 }
 
 export interface PassePartoutConfig {

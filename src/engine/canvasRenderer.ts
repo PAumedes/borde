@@ -6,7 +6,7 @@ import {
   scaleRect,
 } from "./canvasUtils";
 import { drawFilmStripBackdrop } from "./filmStripRenderer";
-import { computePaneFrameGeometry } from "./frames";
+import { computePaneFrameGeometry, resolvePaneCaption } from "./frames";
 import { drawFilmGrain } from "./grainRenderer";
 import {
   drawPaperCardBackdrop,
@@ -227,7 +227,8 @@ export function renderLayoutToContext(
 
     // 3. Frame overlay (recessed aperture depth + archival caption)
     if (geom.family === "paper-card") {
-      drawPaperCardOverlay(ctx, geom, config.frame.caption, renderScale);
+      const paneCaption = resolvePaneCaption(paneState, config.frame.caption);
+      drawPaperCardOverlay(ctx, geom, paneCaption, renderScale);
     }
 
     // 4. Keyline stroke
