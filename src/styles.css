@@ -100,10 +100,6 @@ body,
   width: 68px;
 }
 
-.scale-toggle {
-  width: 84px;
-}
-
 .zoom-inline {
   display: flex;
   align-items: center;

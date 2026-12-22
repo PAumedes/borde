@@ -28,7 +28,6 @@ interface LayoutTabProps {
   onApplyPreset: (preset: BordePreset) => void;
   onSavePreset: (name: string) => void;
   onDeletePreset: (id: string) => void;
-  onShareLook?: () => void;
   onSelectTemplate: (id: TemplateId) => void;
   onSelectAspect: (id: AspectRatioId) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
@@ -49,7 +48,6 @@ export function LayoutTab({
   onApplyPreset,
   onSavePreset,
   onDeletePreset,
-  onShareLook,
   onSelectTemplate,
   onSelectAspect,
   onUpdatePane,
@@ -80,25 +78,13 @@ export function LayoutTab({
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("preset.title")}</span>
-          <div className="action-row">
-            {!inUxp && onShareLook && (
-              <button
-                type="button"
-                className="secondary-btn"
-                title={t("preset.shareTitle")}
-                onClick={onShareLook}
-              >
-                {t("preset.share")}
-              </button>
-            )}
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => setSavingPreset((open) => !open)}
-            >
-              {t("preset.save")}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => setSavingPreset((open) => !open)}
+          >
+            {t("preset.save")}
+          </button>
         </div>
 
         {savingPreset && (
@@ -166,22 +152,6 @@ export function LayoutTab({
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("layout.aspectRatio")}</span>
-          <div className="segmented scale-toggle">
-            <button
-              type="button"
-              className={config.scale === 1 ? "active" : ""}
-              onClick={() => onPatchConfig({ scale: 1 })}
-            >
-              1×
-            </button>
-            <button
-              type="button"
-              className={config.scale === 2 ? "active" : ""}
-              onClick={() => onPatchConfig({ scale: 2 })}
-            >
-              2×
-            </button>
-          </div>
         </div>
 
         <div className="pill-grid">
