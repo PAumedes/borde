@@ -126,37 +126,62 @@ function drawCarouselSlideGuides(
   const h = Math.max(1, Math.round(layout.canvasHeight * renderScale));
 
   ctx.save();
-  // Subtle dual-contrast dashed vertical swipe-boundary lines
+  // High-contrast vertical swipe-boundary cut lines (white halo + bold blue dashes + edge notches)
   for (let i = 1; i < layout.slideCount; i++) {
-    const x = Math.round(i * layout.slideWidth * renderScale) + 0.5;
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+    const x = Math.round(i * layout.slideWidth * renderScale);
+
+    // Continuous translucent white casing so the cut line pops on dark photos/mats
+    ctx.setLineDash([]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
     ctx.beginPath();
-    ctx.moveTo(x - 0.5, 0);
-    ctx.lineTo(x - 0.5, h);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    // Bold blue dashed cut guide (unmistakable on light & dark areas)
+    ctx.setLineDash([8, 5]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#2563EB";
     ctx.beginPath();
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, h);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
     ctx.stroke();
+
+    // Top & bottom cut-mark chevrons
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#2563EB";
+    ctx.beginPath();
+    ctx.moveTo(x - 6, 0);
+    ctx.lineTo(x + 6, 0);
+    ctx.lineTo(x, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(x - 6, h);
+    ctx.lineTo(x + 6, h);
+    ctx.lineTo(x, h - 7);
+    ctx.closePath();
+    ctx.fill();
   }
   ctx.setLineDash([]);
 
-  // Minimal slide number pills at top center of each slide
-  const badgeH = 16;
-  const badgeW = 20;
-  ctx.font = '600 10px "Inter", system-ui, -apple-system, sans-serif';
+  // Crisp slide number pills at top center of each slide
+  const badgeH = 18;
+  const badgeW = 22;
+  ctx.font = '600 11px "Inter", system-ui, -apple-system, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let i = 0; i < layout.slideCount; i++) {
     const cx = (i + 0.5) * layout.slideWidth * renderScale;
     const bx = Math.round(cx - badgeW / 2);
     const by = 6;
-    ctx.fillStyle = "rgba(18, 18, 20, 0.72)";
+    ctx.fillStyle = "rgba(18, 18, 20, 0.86)";
     ctx.fillRect(bx, by, badgeW, badgeH);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 0.5, by + 0.5, badgeW - 1, badgeH - 1);
     ctx.fillStyle = "#FFFFFF";
     ctx.fillText(String(i + 1), cx, by + badgeH / 2 + 0.5);
   }
