@@ -1,5 +1,11 @@
 import type { TranslationKey } from "../i18n/translations";
-import { createDefaultConfig } from "./layout";
+import {
+  computePaneFrameGeometry,
+  getFrameStyleDef,
+  type FrameFamily,
+  type PaneFrameGeometry,
+} from "./frames";
+import { computeLayout, createDefaultConfig } from "./layout";
 import type {
   AspectRatioId,
   FrameConfig,
@@ -244,6 +250,44 @@ export function findMatchingPresetId(
     }
   }
   return null;
+}
+
+export interface PresetPreviewGeometry {
+  canvasWidth: number;
+  canvasHeight: number;
+  backgroundColor: string;
+  family: FrameFamily;
+  paperColor: string;
+  keylinePx: number;
+  keylineColor: string;
+  panes: PaneFrameGeometry[];
+}
+
+export function computePresetPreviewGeometry(
+  preset: BordePreset
+): PresetPreviewGeometry {
+  const config = applyPresetPreservingPhotos(createDefaultConfig(), preset);
+  const layout = computeLayout(config);
+  const styleDef = getFrameStyleDef(config.frame.style);
+  const panes = layout.panes.map((paneRect) =>
+    computePaneFrameGeometry(
+      paneRect,
+      config.frame.style,
+      config.frame.rotated,
+      layout.panes.length === 1 ? layout.canvasWidth : undefined
+    )
+  );
+
+  return {
+    canvasWidth: layout.canvasWidth,
+    canvasHeight: layout.canvasHeight,
+    backgroundColor: config.backgroundColor,
+    family: styleDef.family,
+    paperColor: styleDef.paperColor,
+    keylinePx: config.passePartout.keylinePx,
+    keylineColor: config.passePartout.keylineColor,
+    panes,
+  };
 }
 
 function getDefaultStorage(): StorageLike | null {

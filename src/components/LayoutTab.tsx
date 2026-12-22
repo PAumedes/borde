@@ -1,10 +1,5 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useRef, type ChangeEvent } from "react";
 import { ASPECT_RATIO_PRESETS, TEMPLATES } from "../engine/layout";
-import {
-  BUILT_IN_PRESETS,
-  findMatchingPresetId,
-  type BordePreset,
-} from "../engine/presets";
 import type {
   AspectRatioId,
   LayoutConfig,
@@ -22,12 +17,8 @@ interface LayoutTabProps {
   templateDef: TemplateDefinition;
   selectedPane: number;
   photos: PhotoAsset[];
-  customPresets: readonly BordePreset[];
   inUxp: boolean;
   onPatchConfig: (patch: Partial<LayoutConfig>) => void;
-  onApplyPreset: (preset: BordePreset) => void;
-  onSavePreset: (name: string) => void;
-  onDeletePreset: (id: string) => void;
   onSelectTemplate: (id: TemplateId) => void;
   onSelectAspect: (id: AspectRatioId) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
@@ -42,12 +33,8 @@ export function LayoutTab({
   templateDef,
   selectedPane,
   photos,
-  customPresets,
   inUxp,
   onPatchConfig,
-  onApplyPreset,
-  onSavePreset,
-  onDeletePreset,
   onSelectTemplate,
   onSelectAspect,
   onUpdatePane,
@@ -57,98 +44,10 @@ export function LayoutTab({
   t,
 }: LayoutTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [savingPreset, setSavingPreset] = useState(false);
-  const [presetNameDraft, setPresetNameDraft] = useState("");
   const targetPaneIdx = config.sourceMode === "single" ? 0 : selectedPane;
-  const activePresetId = useMemo(
-    () => findMatchingPresetId(config, [...BUILT_IN_PRESETS, ...customPresets]),
-    [config, customPresets]
-  );
-
-  const handleConfirmSavePreset = () => {
-    const trimmed = presetNameDraft.trim();
-    if (!trimmed) return;
-    onSavePreset(trimmed);
-    setPresetNameDraft("");
-    setSavingPreset(false);
-  };
 
   return (
     <>
-      <div className="section">
-        <div className="section-header">
-          <span className="section-title">{t("preset.title")}</span>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => setSavingPreset((open) => !open)}
-          >
-            {t("preset.save")}
-          </button>
-        </div>
-
-        {savingPreset && (
-          <div className="preset-save-row">
-            <input
-              type="text"
-              className="text-input"
-              maxLength={32}
-              placeholder={t("preset.namePlaceholder")}
-              value={presetNameDraft}
-              onChange={(e) => setPresetNameDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleConfirmSavePreset();
-                if (e.key === "Escape") setSavingPreset(false);
-              }}
-              autoFocus
-            />
-            <button
-              type="button"
-              className="secondary-btn"
-              disabled={!presetNameDraft.trim()}
-              onClick={handleConfirmSavePreset}
-            >
-              {t("preset.saveConfirm")}
-            </button>
-          </div>
-        )}
-
-        <div className="preset-strip">
-          {BUILT_IN_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className={`pill-btn ${activePresetId === preset.id ? "active" : ""}`}
-              aria-pressed={activePresetId === preset.id}
-              onClick={() => onApplyPreset(preset)}
-            >
-              {preset.nameKey ? t(preset.nameKey) : preset.name}
-            </button>
-          ))}
-          {customPresets.map((preset) => (
-            <span key={preset.id} className="preset-chip">
-              <button
-                type="button"
-                className={`pill-btn ${activePresetId === preset.id ? "active" : ""}`}
-                aria-pressed={activePresetId === preset.id}
-                onClick={() => onApplyPreset(preset)}
-              >
-                {preset.name}
-              </button>
-              <button
-                type="button"
-                className="preset-delete-btn"
-                title={t("preset.deleteTitle")}
-                aria-label={`${t("preset.deleteTitle")}: ${preset.name}`}
-                onClick={() => onDeletePreset(preset.id)}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-
       <div className="section">
         <div className="section-header">
           <span className="section-title">{t("layout.aspectRatio")}</span>

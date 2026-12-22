@@ -3,6 +3,7 @@ import { createDefaultConfig } from "./layout";
 import {
   applyPresetPreservingPhotos,
   BUILT_IN_PRESETS,
+  computePresetPreviewGeometry,
   createCustomPreset,
   deleteCustomPreset,
   findMatchingPresetId,
@@ -90,5 +91,25 @@ describe("curated and custom presets engine", () => {
       grain: { ...applied.grain, amount: 88 },
     };
     expect(findMatchingPresetId(tweaked, BUILT_IN_PRESETS)).toBeNull();
+  });
+
+  it("computes normalized mini-preview geometry for every built-in preset", () => {
+    for (const preset of BUILT_IN_PRESETS) {
+      const preview = computePresetPreviewGeometry(preset);
+      expect(preview.canvasWidth).toBeGreaterThan(0);
+      expect(preview.canvasHeight).toBeGreaterThan(0);
+      expect(preview.panes.length).toBeGreaterThanOrEqual(1);
+      for (const pane of preview.panes) {
+        expect(pane.photoRect.width).toBeGreaterThan(0);
+        expect(pane.photoRect.height).toBeGreaterThan(0);
+        expect(pane.cardRect.width).toBeGreaterThanOrEqual(pane.photoRect.width);
+      }
+    }
+
+    const dupla = BUILT_IN_PRESETS.find((p) => p.id === "minimal-dupla")!;
+    expect(computePresetPreviewGeometry(dupla).panes).toHaveLength(2);
+
+    const portra = BUILT_IN_PRESETS.find((p) => p.id === "portra-35mm")!;
+    expect(computePresetPreviewGeometry(portra).family).toBe("film-strip");
   });
 });

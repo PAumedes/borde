@@ -318,6 +318,7 @@ body,
   padding: 9px 4px;
   font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -366,38 +367,115 @@ body,
   gap: 5px;
 }
 
-.preset-strip {
+.preset-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-card-wrap {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
 }
 
-.preset-chip {
-  display: inline-flex;
+.preset-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.preset-card:hover {
+  border-color: var(--text-muted);
+}
+
+.preset-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.preset-thumb-stage {
+  display: flex;
   align-items: center;
-  gap: 3px;
-  max-width: 100%;
+  justify-content: center;
+  height: 92px;
+  padding: 8px;
+  background: var(--bg-app);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.preset-delete-btn {
+.preset-thumb-svg {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.preset-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 8px;
+}
+
+.preset-card-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-card-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-card-delete {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
+  border-radius: 999px;
+  background: var(--bg-panel);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
 }
 
-.preset-delete-btn:hover {
+.preset-card-delete:hover {
   color: var(--text-primary);
   border-color: var(--text-muted);
+}
+
+.preset-empty-hint {
+  margin: 0;
+  padding: 12px 10px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .preset-save-row {

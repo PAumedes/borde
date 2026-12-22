@@ -11,6 +11,7 @@ import { FrameTab } from "./components/FrameTab";
 import { GrainTab } from "./components/GrainTab";
 import { HelpModal } from "./components/HelpModal";
 import { LayoutTab } from "./components/LayoutTab";
+import { PresetsTab } from "./components/PresetsTab";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import {
   assignImportedPhotos,
@@ -77,7 +78,7 @@ import {
   runPhotoshopBuild,
 } from "./uxp/photoshopBridge";
 
-type PanelTab = "layout" | "frame" | "grain" | "export";
+type PanelTab = "layout" | "frame" | "grain" | "presets" | "export";
 
 function detectInitialLocale(): Locale {
   try {
@@ -749,6 +750,7 @@ export function App() {
                 ["layout", t("tabs.layout")],
                 ["frame", t("tabs.frame")],
                 ["grain", t("tabs.grain")],
+                ["presets", t("tabs.presets")],
                 ["export", t("tabs.export")],
               ] as const
             ).map(([id, label]) => (
@@ -771,18 +773,25 @@ export function App() {
                 templateDef={templateDef}
                 selectedPane={selectedPane}
                 photos={photos}
-                customPresets={customPresets}
                 inUxp={inUxp}
                 onPatchConfig={patchConfig}
-                onApplyPreset={handleApplyPreset}
-                onSavePreset={handleSavePreset}
-                onDeletePreset={handleDeletePreset}
                 onSelectTemplate={handleSelectTemplate}
                 onSelectAspect={handleSelectAspect}
                 onUpdatePane={updatePane}
                 onBrowserUpload={handleBrowserUpload}
                 onRefreshPsDocs={handleRefreshPsDocs}
                 onPickUxpFiles={handleUxpPickFiles}
+                t={t}
+              />
+            )}
+
+            {activeTab === "presets" && (
+              <PresetsTab
+                config={config}
+                customPresets={customPresets}
+                onApplyPreset={handleApplyPreset}
+                onSavePreset={handleSavePreset}
+                onDeletePreset={handleDeletePreset}
                 t={t}
               />
             )}
