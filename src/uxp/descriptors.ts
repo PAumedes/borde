@@ -483,3 +483,44 @@ export function buildCloseWithoutSavingDescriptor(
   }
   return descriptor;
 }
+
+export function buildAddVerticalGuideDescriptor(
+  positionPx: number
+): ActionDescriptor {
+  return {
+    _obj: "make",
+    new: {
+      _obj: "good",
+      position: { _unit: "pixelsUnit", _value: Math.round(positionPx) },
+      orientation: { _enum: "orientation", _value: "vertical" },
+      kind: { _enum: "kind", _value: "document" },
+    },
+    _target: [{ _ref: "good" }],
+  };
+}
+
+export function buildDuplicateMergedDocumentDescriptor(
+  name: string
+): ActionDescriptor {
+  return {
+    _obj: "duplicate",
+    _target: [{ _ref: "document", _enum: "ordinal", _value: "first" }],
+    name,
+    merged: true,
+  };
+}
+
+export function buildCropRectDescriptor(rect: Rect): ActionDescriptor {
+  return {
+    _obj: "crop",
+    to: {
+      _obj: "rectangle",
+      top: { _unit: "pixelsUnit", _value: Math.round(rect.y) },
+      left: { _unit: "pixelsUnit", _value: Math.round(rect.x) },
+      bottom: { _unit: "pixelsUnit", _value: Math.round(rect.y + rect.height) },
+      right: { _unit: "pixelsUnit", _value: Math.round(rect.x + rect.width) },
+    },
+    angle: { _unit: "angleUnit", _value: 0 },
+    delete: true,
+  };
+}

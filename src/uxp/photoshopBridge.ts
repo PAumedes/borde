@@ -3,15 +3,23 @@ import {
   resolvePaneSourceId,
 } from "../engine/assignments";
 import { computePaneFrameGeometry, resolvePaneCaption } from "../engine/frames";
-import { computeImagePlacement, computeLayout } from "../engine/layout";
+import {
+  buildCarouselSlideFileName,
+  computeCarouselSlideRects,
+  computeImagePlacement,
+  computeLayout,
+} from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
 import {
   assertBatchPlayResults,
+  buildAddVerticalGuideDescriptor,
   buildCaptionTextLayerDescriptors,
   buildCardDropShadowDescriptor,
   buildCloseWithoutSavingDescriptor,
   buildConvertToSrgbDescriptor,
+  buildCropRectDescriptor,
   buildDuplicateMergedDocDescriptor,
+  buildDuplicateMergedDocumentDescriptor,
   buildGetActiveLayerBoundsDescriptor,
   buildGrainDescriptors,
   buildJpegSaveDescriptor,
@@ -73,12 +81,20 @@ export interface UxpModule {
         suggestedName: string,
         options?: { types?: string[] }
       ) => Promise<UxpFileEntry | null>;
+      getFolder?: () => Promise<UxpFolderEntry | null>;
       createSessionToken: (entry: UxpFileEntry) => string;
     };
   };
   shell?: {
     openExternal?: (url: string) => Promise<string | void>;
   };
+}
+
+export interface UxpFolderEntry {
+  createFile: (
+    name: string,
+    options?: { overwrite?: boolean }
+  ) => Promise<UxpFileEntry>;
 }
 
 export interface UxpFileEntry {
@@ -98,6 +114,7 @@ export type PhotoshopBuildOutcome =
       outcome: "exported-jpeg" | "exported-srgb-jpeg" | "created-psd";
       width: number;
       height: number;
+      slideCount?: number;
     };
 
 function getUxpRequire(): ((id: string) => unknown) | null {
@@ -461,18 +478,38 @@ export async function runPhotoshopBuild(
   }
 
   let saveEntry: UxpFileEntry | null = null;
+  let saveFolder: UxpFolderEntry | null = null;
   if (config.exportConfig.mode === "jpeg") {
-    const ratioTag = config.aspectRatio.replace(":", "x");
-    const suggested = `${config.exportConfig.fileNamePrefix || "ig-export"}_${ratioTag}_${layout.canvasWidth}x${layout.canvasHeight}.jpg`;
-    saveEntry = await uxp.storage.localFileSystem.getFileForSaving(suggested, {
-      types: ["jpg"],
-    });
-    if (!saveEntry) {
-      return {
-        outcome: "cancelled",
-        width: layout.canvasWidth,
-        height: layout.canvasHeight,
-      };
+    if (layout.slideCount > 1) {
+      if (typeof uxp.storage.localFileSystem.getFolder !== "function") {
+        throw new Error(
+          "Folder selection is unavailable in this Photoshop UXP runtime."
+        );
+      }
+      saveFolder = await uxp.storage.localFileSystem.getFolder();
+      if (!saveFolder) {
+        return {
+          outcome: "cancelled",
+          width: layout.canvasWidth,
+          height: layout.canvasHeight,
+        };
+      }
+    } else {
+      const ratioTag = config.aspectRatio.replace(":", "x");
+      const suggested = `${config.exportConfig.fileNamePrefix || "ig-export"}_${ratioTag}_${layout.canvasWidth}x${layout.canvasHeight}.jpg`;
+      saveEntry = await uxp.storage.localFileSystem.getFileForSaving(
+        suggested,
+        {
+          types: ["jpg"],
+        }
+      );
+      if (!saveEntry) {
+        return {
+          outcome: "cancelled",
+          width: layout.canvasWidth,
+          height: layout.canvasHeight,
+        };
+      }
     }
   }
 
@@ -549,7 +586,46 @@ export async function runPhotoshopBuild(
           await bp(grainSteps, "Apply non-destructive film grain");
         }
 
-        if (config.exportConfig.mode === "jpeg" && saveEntry) {
+        if (config.exportConfig.mode === "jpeg" && layout.slideCount > 1 && saveFolder) {
+          if (config.exportConfig.convertToSrgb) {
+            await bp(
+              [buildConvertToSrgbDescriptor(workingDocId)],
+              "Convert working document to sRGB"
+            );
+          }
+          const slideRects = computeCarouselSlideRects(layout);
+          for (let i = 0; i < slideRects.length; i++) {
+            const slideName = buildCarouselSlideFileName(
+              config.exportConfig.fileNamePrefix,
+              config.aspectRatio,
+              i,
+              slideRects.length
+            );
+            const slideFile = await saveFolder.createFile(slideName, {
+              overwrite: true,
+            });
+            const token =
+              uxp.storage.localFileSystem.createSessionToken(slideFile);
+            await bp(
+              [
+                buildDuplicateMergedDocumentDescriptor(slideName),
+                buildCropRectDescriptor(slideRects[i]),
+                buildJpegSaveDescriptor(
+                  token,
+                  config.exportConfig.jpegQuality,
+                  config.exportConfig.convertToSrgb
+                ),
+                buildCloseWithoutSavingDescriptor(),
+              ],
+              `Save carousel slide ${i + 1} of ${slideRects.length}`
+            );
+          }
+          await bp(
+            [buildCloseWithoutSavingDescriptor(workingDocId)],
+            "Close panoramic working document"
+          );
+          closedWorkingDoc = true;
+        } else if (config.exportConfig.mode === "jpeg" && saveEntry) {
           if (config.exportConfig.convertToSrgb) {
             await bp(
               [buildConvertToSrgbDescriptor(workingDocId)],
@@ -570,6 +646,14 @@ export async function runPhotoshopBuild(
             "Save JPEG and close working document"
           );
           closedWorkingDoc = true;
+        } else if (config.exportConfig.mode === "psd" && layout.slideCount > 1) {
+          const guideDescriptors = [];
+          for (let i = 1; i < layout.slideCount; i++) {
+            guideDescriptors.push(
+              buildAddVerticalGuideDescriptor(i * layout.slideWidth)
+            );
+          }
+          await bp(guideDescriptors, "Add carousel slide vertical guides");
         }
       } catch (err) {
         if (!closedWorkingDoc) {
@@ -594,8 +678,9 @@ export async function runPhotoshopBuild(
       outcome: config.exportConfig.convertToSrgb
         ? "exported-srgb-jpeg"
         : "exported-jpeg",
-      width: layout.canvasWidth,
+      width: layout.slideCount > 1 ? layout.slideWidth : layout.canvasWidth,
       height: layout.canvasHeight,
+      slideCount: layout.slideCount,
     };
   }
 
@@ -603,5 +688,6 @@ export async function runPhotoshopBuild(
     outcome: "created-psd",
     width: layout.canvasWidth,
     height: layout.canvasHeight,
+    slideCount: layout.slideCount,
   };
 }

@@ -105,6 +105,27 @@ export function PresetPreviewThumb({ preset }: PresetPreviewThumbProps) {
             </g>
           );
         })}
+
+        {(preset.settings.carouselSlides ?? 1) > 1 &&
+          Array.from(
+            { length: (preset.settings.carouselSlides ?? 1) - 1 },
+            (_, i) => {
+              const x =
+                ((i + 1) * canvasWidth) / (preset.settings.carouselSlides ?? 1);
+              return (
+                <line
+                  key={`slide-${i}`}
+                  x1={x}
+                  y1={0}
+                  x2={x}
+                  y2={canvasHeight}
+                  stroke="rgba(0,0,0,0.35)"
+                  strokeWidth={Math.max(12, canvasWidth * 0.008)}
+                  strokeDasharray={`${Math.max(24, canvasHeight * 0.03)} ${Math.max(18, canvasHeight * 0.022)}`}
+                />
+              );
+            }
+          )}
       </svg>
     </div>
   );

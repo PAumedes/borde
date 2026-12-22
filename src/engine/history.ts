@@ -141,6 +141,7 @@ export function isDefaultConfig(config: LayoutConfig): boolean {
     config.customWidth === baseline.customWidth &&
     config.customHeight === baseline.customHeight &&
     config.scale === baseline.scale &&
+    config.carouselSlides === baseline.carouselSlides &&
     config.template === baseline.template &&
     config.splitRatio === baseline.splitRatio &&
     config.sourceMode === baseline.sourceMode &&

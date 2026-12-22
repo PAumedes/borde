@@ -13,6 +13,8 @@ import type {
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 4;
+export const MIN_CAROUSEL_SLIDES = 1;
+export const MAX_CAROUSEL_SLIDES = 10;
 export const MIN_CUSTOM_DIM = 200;
 export const MAX_CUSTOM_DIM = 6000;
 
@@ -185,6 +187,7 @@ export function createDefaultConfig(): LayoutConfig {
     customWidth: 1080,
     customHeight: 1350,
     scale: 1,
+    carouselSlides: 1,
     template: "single",
     splitRatio: 0.5,
     sourceMode: "multi",
@@ -246,10 +249,48 @@ export function resolveCanvasDimensions(config: LayoutConfig): {
   };
 }
 
+export function normalizeCarouselSlides(slides: number | undefined): number {
+  if (typeof slides !== "number" || !Number.isFinite(slides)) {
+    return MIN_CAROUSEL_SLIDES;
+  }
+  return clamp(Math.round(slides), MIN_CAROUSEL_SLIDES, MAX_CAROUSEL_SLIDES);
+}
+
+export function computeCarouselSlideRects(layout: ComputedLayout): Rect[] {
+  const count = normalizeCarouselSlides(layout.slideCount);
+  const rects: Rect[] = [];
+  for (let i = 0; i < count; i++) {
+    rects.push({
+      x: i * layout.slideWidth,
+      y: 0,
+      width: layout.slideWidth,
+      height: layout.canvasHeight,
+    });
+  }
+  return rects;
+}
+
+export function buildCarouselSlideFileName(
+  fileNamePrefix: string,
+  aspectRatio: AspectRatioId,
+  slideIndex: number,
+  slideCount: number
+): string {
+  const prefix = (fileNamePrefix || "borde")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "-");
+  const ratioSlug = aspectRatio.replace(/[^a-zA-Z0-9]+/g, "x");
+  const pad = String(slideIndex + 1).padStart(2, "0");
+  const total = String(slideCount).padStart(2, "0");
+  return `${prefix || "borde"}_${ratioSlug}_slide-${pad}-of-${total}.jpg`;
+}
+
 export function computeLayout(config: LayoutConfig): ComputedLayout {
-  const { width: canvasWidth, height: canvasHeight } =
+  const { width: slideWidth, height: canvasHeight } =
     resolveCanvasDimensions(config);
-  const shortSide = Math.min(canvasWidth, canvasHeight);
+  const slideCount = normalizeCarouselSlides(config.carouselSlides);
+  const canvasWidth = slideWidth * slideCount;
+  const shortSide = Math.min(slideWidth, canvasHeight);
 
   const marginPct = clamp(config.passePartout.marginPercent, 0, 35);
   const galleryOffsetPct = clamp(
@@ -293,6 +334,8 @@ export function computeLayout(config: LayoutConfig): ComputedLayout {
   return {
     canvasWidth,
     canvasHeight,
+    slideCount,
+    slideWidth,
     margins,
     innerBounds,
     gutterPx,

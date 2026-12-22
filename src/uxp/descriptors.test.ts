@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   assertBatchPlayResults,
+  buildAddVerticalGuideDescriptor,
   buildCaptionTextLayerDescriptors,
   buildCardDropShadowDescriptor,
+  buildCropRectDescriptor,
+  buildDuplicateMergedDocumentDescriptor,
   buildCloseWithoutSavingDescriptor,
   buildConvertToSrgbDescriptor,
   buildGrainDescriptors,
@@ -196,5 +199,30 @@ describe("Photoshop UXP batchPlay descriptor builders", () => {
       true
     );
     expect(rotated.some((d) => d._obj === "transform")).toBe(true);
+  });
+
+  it("builds vertical Photoshop guide and carousel slide crop/duplicate descriptors", () => {
+    const guide = buildAddVerticalGuideDescriptor(1080);
+    expect(guide._obj).toBe("make");
+    expect((guide.new as { position: { _value: number } }).position._value).toBe(
+      1080
+    );
+
+    const dup = buildDuplicateMergedDocumentDescriptor("slide-01");
+    expect(dup._obj).toBe("duplicate");
+    expect(dup.merged).toBe(true);
+
+    const crop = buildCropRectDescriptor({
+      x: 1080,
+      y: 0,
+      width: 1080,
+      height: 1350,
+    });
+    expect(crop._obj).toBe("crop");
+    const to = crop.to as Record<string, { _value: number }>;
+    expect(to.left._value).toBe(1080);
+    expect(to.right._value).toBe(2160);
+    expect(to.top._value).toBe(0);
+    expect(to.bottom._value).toBe(1350);
   });
 });

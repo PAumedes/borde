@@ -5,7 +5,11 @@ import {
   type FrameFamily,
   type PaneFrameGeometry,
 } from "./frames";
-import { computeLayout, createDefaultConfig } from "./layout";
+import {
+  computeLayout,
+  createDefaultConfig,
+  normalizeCarouselSlides,
+} from "./layout";
 import type {
   AspectRatioId,
   FrameConfig,
@@ -26,6 +30,7 @@ export interface PresetSettings {
   customWidth: number;
   customHeight: number;
   scale: 1 | 2;
+  carouselSlides?: number;
   template: TemplateId;
   splitRatio: number;
   sourceMode: SourceMode;
@@ -58,6 +63,9 @@ function buildPresetSettings(
     customWidth: overrides.customWidth ?? base.customWidth,
     customHeight: overrides.customHeight ?? base.customHeight,
     scale: overrides.scale ?? base.scale,
+    carouselSlides: normalizeCarouselSlides(
+      overrides.carouselSlides ?? base.carouselSlides
+    ),
     template: overrides.template ?? base.template,
     splitRatio: overrides.splitRatio ?? base.splitRatio,
     sourceMode: overrides.sourceMode ?? base.sourceMode,
@@ -149,6 +157,26 @@ export const BUILT_IN_PRESETS: readonly BordePreset[] = Object.freeze([
       grain: { amount: 20, size: 1.0, roughness: 48, target: "photos" },
     }),
   },
+  {
+    id: "panorama-carousel",
+    name: "Panorama Carousel",
+    nameKey: "preset.panoramaCarousel",
+    builtIn: true,
+    settings: buildPresetSettings({
+      aspectRatio: "4:5",
+      carouselSlides: 3,
+      template: "single",
+      backgroundColor: "#F6F4EF",
+      passePartout: {
+        marginPercent: 7,
+        galleryOffsetPercent: 2,
+        keylinePx: 1,
+        keylineColor: "#DDD8CE",
+      },
+      frame: { style: "gallery" },
+      grain: { amount: 15, size: 1.0, roughness: 45, target: "photos" },
+    }),
+  },
 ]);
 
 export function extractPresetSettings(config: LayoutConfig): PresetSettings {
@@ -157,6 +185,7 @@ export function extractPresetSettings(config: LayoutConfig): PresetSettings {
     customWidth: config.customWidth,
     customHeight: config.customHeight,
     scale: config.scale,
+    carouselSlides: normalizeCarouselSlides(config.carouselSlides),
     template: config.template,
     splitRatio: config.splitRatio,
     sourceMode: config.sourceMode,
@@ -178,6 +207,7 @@ export function applyPresetPreservingPhotos(
     customWidth: s.customWidth,
     customHeight: s.customHeight,
     scale: s.scale,
+    carouselSlides: normalizeCarouselSlides(s.carouselSlides),
     template: s.template,
     splitRatio: s.splitRatio,
     sourceMode: s.sourceMode,
@@ -217,6 +247,8 @@ function arePresetSettingsEqual(a: PresetSettings, b: PresetSettings): boolean {
     a.customWidth === b.customWidth &&
     a.customHeight === b.customHeight &&
     a.scale === b.scale &&
+    normalizeCarouselSlides(a.carouselSlides) ===
+      normalizeCarouselSlides(b.carouselSlides) &&
     a.template === b.template &&
     Math.abs(a.splitRatio - b.splitRatio) < 1e-6 &&
     a.sourceMode === b.sourceMode &&

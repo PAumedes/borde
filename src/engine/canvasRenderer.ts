@@ -12,7 +12,12 @@ import {
   drawPaperCardBackdrop,
   drawPaperCardOverlay,
 } from "./instantCardRenderer";
-import { computeImagePlacement, computeLayout } from "./layout";
+import {
+  buildCarouselSlideFileName,
+  computeCarouselSlideRects,
+  computeImagePlacement,
+  computeLayout,
+} from "./layout";
 import type { ComputedLayout, LayoutConfig, Rect } from "./types";
 
 export { sampleMutedColorFromImage } from "./canvasUtils";
@@ -109,6 +114,52 @@ function drawSelectedOutline(ctx: CanvasRenderingContext2D, rect: Rect): void {
   ctx.strokeStyle = "#3B82F6";
   ctx.lineWidth = 2;
   ctx.strokeRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2);
+  ctx.restore();
+}
+
+function drawCarouselSlideGuides(
+  ctx: CanvasRenderingContext2D,
+  layout: ComputedLayout,
+  renderScale: number
+): void {
+  if (layout.slideCount <= 1) return;
+  const h = Math.max(1, Math.round(layout.canvasHeight * renderScale));
+
+  ctx.save();
+  // Subtle dual-contrast dashed vertical swipe-boundary lines
+  for (let i = 1; i < layout.slideCount; i++) {
+    const x = Math.round(i * layout.slideWidth * renderScale) + 0.5;
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.moveTo(x - 0.5, 0);
+    ctx.lineTo(x - 0.5, h);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, h);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Minimal slide number pills at top center of each slide
+  const badgeH = 16;
+  const badgeW = 20;
+  ctx.font = '600 10px "Inter", system-ui, -apple-system, sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < layout.slideCount; i++) {
+    const cx = (i + 0.5) * layout.slideWidth * renderScale;
+    const bx = Math.round(cx - badgeW / 2);
+    const by = 6;
+    ctx.fillStyle = "rgba(18, 18, 20, 0.72)";
+    ctx.fillRect(bx, by, badgeW, badgeH);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(String(i + 1), cx, by + badgeH / 2 + 0.5);
+  }
   ctx.restore();
 }
 
@@ -256,6 +307,11 @@ export function renderLayoutToContext(
     }
   }
 
+  // 7. Carousel slide-cut guides (preview only — never baked into exported JPEGs)
+  if (showSelectionOutline && layout.slideCount > 1) {
+    drawCarouselSlideGuides(ctx, layout, renderScale);
+  }
+
   ctx.restore();
   return layout;
 }
@@ -290,13 +346,25 @@ export function renderLayoutToCanvas(
   });
 }
 
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 /**
- * Renders full-resolution layout asynchronously via toBlob() and triggers a browser JPEG download.
+ * Renders full-resolution layout asynchronously via toBlob() and triggers browser JPEG download(s).
+ * For carousels (slideCount > 1), slices the seamless panoramic canvas into individual slide JPEGs.
  */
 export async function downloadLayoutAsJpeg(
   config: LayoutConfig,
   images: Map<string, HTMLImageElement>
-): Promise<string> {
+): Promise<{ filenames: string[]; slideCount: number }> {
   const layout = computeLayout(config);
   assertExportDimensions(layout.canvasWidth, layout.canvasHeight);
 
@@ -310,21 +378,56 @@ export async function downloadLayoutAsJpeg(
     showPlaceholders: false,
   });
 
-  const blob = await canvasToJpegBlob(canvas, config.exportConfig.jpegQuality);
-  const ratioSlug = config.aspectRatio.replace(/[^a-zA-Z0-9]+/g, "-");
-  const prefix = (config.exportConfig.fileNamePrefix || "borde")
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]+/g, "-");
-  const filename = `${prefix}-${ratioSlug}-${layout.canvasWidth}x${layout.canvasHeight}.jpg`;
+  if (layout.slideCount <= 1) {
+    const blob = await canvasToJpegBlob(canvas, config.exportConfig.jpegQuality);
+    const ratioSlug = config.aspectRatio.replace(/[^a-zA-Z0-9]+/g, "-");
+    const prefix = (config.exportConfig.fileNamePrefix || "borde")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, "-");
+    const filename = `${prefix}-${ratioSlug}-${layout.canvasWidth}x${layout.canvasHeight}.jpg`;
+    triggerBlobDownload(blob, filename);
+    return { filenames: [filename], slideCount: 1 };
+  }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const slideCanvas = createOffscreenCanvas(layout.slideWidth, layout.canvasHeight);
+  const slideCtx = slideCanvas?.getContext("2d");
+  if (!slideCanvas || !slideCtx) {
+    throw new Error("Unable to create 2D canvas context for carousel slicing.");
+  }
 
-  return filename;
+  const slideRects = computeCarouselSlideRects(layout);
+  const filenames: string[] = [];
+
+  for (let i = 0; i < slideRects.length; i++) {
+    const sr = slideRects[i];
+    slideCtx.clearRect(0, 0, sr.width, sr.height);
+    slideCtx.drawImage(
+      canvas,
+      sr.x,
+      sr.y,
+      sr.width,
+      sr.height,
+      0,
+      0,
+      sr.width,
+      sr.height
+    );
+    const blob = await canvasToJpegBlob(
+      slideCanvas,
+      config.exportConfig.jpegQuality
+    );
+    const filename = buildCarouselSlideFileName(
+      config.exportConfig.fileNamePrefix,
+      config.aspectRatio,
+      i,
+      slideRects.length
+    );
+    triggerBlobDownload(blob, filename);
+    filenames.push(filename);
+    if (i < slideRects.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+  }
+
+  return { filenames, slideCount: slideRects.length };
 }

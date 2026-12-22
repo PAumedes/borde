@@ -1,5 +1,10 @@
 import { useRef, type ChangeEvent } from "react";
-import { ASPECT_RATIO_PRESETS, TEMPLATES } from "../engine/layout";
+import {
+  ASPECT_RATIO_PRESETS,
+  MAX_CAROUSEL_SLIDES,
+  MIN_CAROUSEL_SLIDES,
+  TEMPLATES,
+} from "../engine/layout";
 import type {
   AspectRatioId,
   LayoutConfig,
@@ -99,6 +104,28 @@ export function LayoutTab({
             </div>
           </div>
         )}
+
+        <div className="field" style={{ marginTop: 10 }}>
+          <label>
+            <span>{t("layout.carouselSlides")}</span>
+            <span className="value">
+              {config.carouselSlides <= 1
+                ? t("layout.carouselSingle")
+                : t("layout.carouselCount", { n: config.carouselSlides })}
+            </span>
+          </label>
+          <ResettableSlider
+            min={MIN_CAROUSEL_SLIDES}
+            max={MAX_CAROUSEL_SLIDES}
+            step={1}
+            value={config.carouselSlides}
+            defaultValue={1}
+            onChange={(carouselSlides) =>
+              onPatchConfig({ carouselSlides })
+            }
+            resetHint={t("slider.doubleClickReset")}
+          />
+        </div>
       </div>
 
       <div className="section">

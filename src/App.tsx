@@ -614,6 +614,18 @@ export function App() {
         const res = await runPhotoshopBuild(config, photos);
         if (res.outcome === "cancelled") {
           setStatusMessage({ key: "status.psCancelled" });
+        } else if (
+          (res.outcome === "exported-srgb-jpeg" || res.outcome === "exported-jpeg") &&
+          (res.slideCount ?? 1) > 1
+        ) {
+          setStatusMessage({
+            key: "status.psExportedCarousel",
+            params: {
+              n: res.slideCount ?? 1,
+              width: res.width,
+              height: res.height,
+            },
+          });
         } else if (res.outcome === "exported-srgb-jpeg") {
           setStatusMessage({
             key: "status.psExportedSrgbJpeg",
@@ -631,11 +643,22 @@ export function App() {
           });
         }
       } else {
-        const filename = await downloadLayoutAsJpeg(config, loadedImages);
-        setStatusMessage({
-          key: "status.downloaded",
-          params: { filename },
-        });
+        const result = await downloadLayoutAsJpeg(config, loadedImages);
+        if (result.slideCount > 1) {
+          setStatusMessage({
+            key: "status.downloadedCarousel",
+            params: {
+              n: result.slideCount,
+              width: layout.slideWidth,
+              height: layout.canvasHeight,
+            },
+          });
+        } else {
+          setStatusMessage({
+            key: "status.downloaded",
+            params: { filename: result.filenames[0] ?? "borde.jpg" },
+          });
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -650,14 +673,22 @@ export function App() {
 
   const exportLabel = inUxp
     ? config.exportConfig.mode === "jpeg"
-      ? config.exportConfig.convertToSrgb
-        ? t("export.cta.uxpSrgbJpeg")
-        : t("export.cta.uxpJpeg")
+      ? layout.slideCount > 1
+        ? t("export.cta.uxpCarouselJpeg", { n: layout.slideCount })
+        : config.exportConfig.convertToSrgb
+          ? t("export.cta.uxpSrgbJpeg")
+          : t("export.cta.uxpJpeg")
       : t("export.cta.uxpPsd")
-    : t("export.cta.browser", {
-        width: layout.canvasWidth,
-        height: layout.canvasHeight,
-      });
+    : layout.slideCount > 1
+      ? t("export.cta.browserCarousel", {
+          n: layout.slideCount,
+          width: layout.slideWidth,
+          height: layout.canvasHeight,
+        })
+      : t("export.cta.browser", {
+          width: layout.canvasWidth,
+          height: layout.canvasHeight,
+        });
 
   return (
     <div className="app-shell">

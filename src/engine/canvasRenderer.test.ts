@@ -238,4 +238,33 @@ describe("canvasRenderer characterization tests", () => {
       }
     }
   });
+
+  it("draws carousel slide guides and slide numbers in preview mode, and omits them on export", () => {
+    const config = createDefaultConfig();
+    config.carouselSlides = 3;
+
+    const preview = createRecordingContext();
+    renderLayoutToContext(preview.ctx, config, new Map(), {
+      renderScale: 0.25,
+      showSelectionOutline: true,
+      showPlaceholders: false,
+    });
+    const previewTexts = preview.ops
+      .filter((o) => o.op === "fillText")
+      .map((o) => String(o.args[0]));
+    expect(previewTexts).toEqual(["1", "2", "3"]);
+    expect(preview.ops.some((o) => o.op === "setLineDash")).toBe(true);
+
+    const exported = createRecordingContext();
+    renderLayoutToContext(exported.ctx, config, new Map(), {
+      renderScale: 1,
+      showSelectionOutline: false,
+      showPlaceholders: false,
+    });
+    const exportTexts = exported.ops
+      .filter((o) => o.op === "fillText")
+      .map((o) => String(o.args[0]));
+    expect(exportTexts).toEqual([]);
+    expect(exported.ops.some((o) => o.op === "setLineDash")).toBe(false);
+  });
 });

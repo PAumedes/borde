@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCarouselSlideFileName,
+  computeCarouselSlideRects,
   computeImagePlacement,
   computeLayout,
   createDefaultConfig,
+  MAX_CAROUSEL_SLIDES,
   resolveCanvasDimensions,
 } from "./layout";
 
@@ -185,5 +188,42 @@ describe("computeImagePlacement", () => {
     expect(placement.drawRect.width).toBeCloseTo(400);
     expect(placement.drawRect.height).toBeCloseTo(200);
     expect(placement.drawRect.y).toBeCloseTo(100);
+  });
+
+  it("computes seamless horizontal Instagram carousel dimensions, slide rects, and clamping (1..10)", () => {
+    const single = createDefaultConfig();
+    const singleLayout = computeLayout(single);
+
+    const carousel = createDefaultConfig();
+    carousel.aspectRatio = "4:5";
+    carousel.carouselSlides = 3;
+    const layout = computeLayout(carousel);
+
+    expect(layout.slideCount).toBe(3);
+    expect(layout.slideWidth).toBe(1080);
+    expect(layout.canvasWidth).toBe(3240);
+    expect(layout.canvasHeight).toBe(1350);
+    expect(layout.margins).toEqual(singleLayout.margins);
+
+    const slides = computeCarouselSlideRects(layout);
+    expect(slides).toEqual([
+      { x: 0, y: 0, width: 1080, height: 1350 },
+      { x: 1080, y: 0, width: 1080, height: 1350 },
+      { x: 2160, y: 0, width: 1080, height: 1350 },
+    ]);
+
+    carousel.carouselSlides = 25;
+    expect(computeLayout(carousel).slideCount).toBe(MAX_CAROUSEL_SLIDES);
+    carousel.carouselSlides = 0;
+    expect(computeLayout(carousel).slideCount).toBe(1);
+  });
+
+  it("formats zero-padded carousel slide filenames cleanly", () => {
+    expect(buildCarouselSlideFileName("my shoot", "4:5", 0, 3)).toBe(
+      "my-shoot_4x5_slide-01-of-03.jpg"
+    );
+    expect(buildCarouselSlideFileName("borde", "1:1", 9, 10)).toBe(
+      "borde_1x1_slide-10-of-10.jpg"
+    );
   });
 });

@@ -442,4 +442,43 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
       )
     ).toBe(false);
   });
+
+  it("adds vertical Photoshop slide guides for layered PSD carousels", async () => {
+    const state: MockState = {
+      docs: [{ id: 10, title: "pano.psd", width: 4000, height: 2000 }],
+      activeDoc: { id: 10, title: "pano.psd", width: 4000, height: 2000 },
+      calls: [],
+      nextDocId: 11,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.aspectRatio = "4:5";
+    cfg.carouselSlides = 3;
+    cfg.exportConfig.mode = "psd";
+    cfg.panes[0].photoId = "ps-doc-10";
+
+    const asset: PhotoAsset = {
+      id: "ps-doc-10",
+      name: "pano.psd",
+      width: 4000,
+      height: 2000,
+      previewUrl: "",
+      psDocumentId: 10,
+    };
+
+    const result = await runPhotoshopBuild(cfg, [asset]);
+    expect(result.outcome).toBe("created-psd");
+    expect(result.width).toBe(3240);
+    expect(result.height).toBe(1350);
+
+    const guidePositions = state.calls
+      .filter(
+        (c) =>
+          c._obj === "make" &&
+          (c.new as { _obj?: string } | undefined)?._obj === "good"
+      )
+      .map((c) => (c.new as { position: { _value: number } }).position._value);
+    expect(guidePositions).toEqual([1080, 2160]);
+  });
 });

@@ -103,6 +103,8 @@ export interface LayoutConfig {
   customWidth: number;
   customHeight: number;
   scale: 1 | 2;
+  /** Number of horizontal seamless Instagram carousel slides (1 = single post, 2-10 = carousel) */
+  carouselSlides: number;
   template: TemplateId;
   splitRatio: number; // 0.25 - 0.75
   sourceMode: SourceMode;
@@ -124,6 +126,8 @@ export interface Rect {
 export interface ComputedLayout {
   canvasWidth: number;
   canvasHeight: number;
+  slideCount: number;
+  slideWidth: number;
   margins: {
     top: number;
     right: number;
