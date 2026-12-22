@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   assertBatchPlayResults,
+  buildCaptionTextLayerDescriptors,
+  buildCardDropShadowDescriptor,
   buildCloseWithoutSavingDescriptor,
   buildConvertToSrgbDescriptor,
   buildGrainDescriptors,
   buildJpegSaveDescriptor,
   buildKeylineEffectDescriptor,
   buildNewDocumentDescriptor,
+  buildPaneLayerEffectsDescriptor,
   buildRgbColorDescriptor,
   buildSelectRectDescriptor,
+  buildSubtractRectSelectionDescriptor,
 } from "./descriptors";
 
 describe("Photoshop UXP batchPlay descriptor builders", () => {
@@ -95,5 +99,102 @@ describe("Photoshop UXP batchPlay descriptor builders", () => {
     const desc = buildKeylineEffectDescriptor(3, "#CCCCCC");
     const to = desc.to as { frameFX: { size: { _value: number } } };
     expect(to.frameFX.size._value).toBe(3);
+  });
+
+  it("combines recessed aperture innerShadow and keyline frameFX in a single layerEffects descriptor", () => {
+    const combined = buildPaneLayerEffectsDescriptor({
+      keylinePx: 2,
+      keylineColor: "#222222",
+      recessedAperture: true,
+      photoWidthPx: 800,
+    });
+    expect(combined).not.toBeNull();
+    const to = combined!.to as Record<string, unknown>;
+    expect(to.frameFX).toBeDefined();
+    expect(to.innerShadow).toBeDefined();
+
+    const none = buildPaneLayerEffectsDescriptor({
+      keylinePx: 0,
+      keylineColor: "#222222",
+      recessedAperture: false,
+      photoWidthPx: 800,
+    });
+    expect(none).toBeNull();
+  });
+
+  it("builds a soft dropShadow descriptor scaled to paper-card width", () => {
+    const desc = buildCardDropShadowDescriptor(900);
+    const to = desc.to as {
+      dropShadow: {
+        enabled: boolean;
+        blur: { _value: number };
+        distance: { _value: number };
+      };
+    };
+    expect(to.dropShadow.enabled).toBe(true);
+    expect(to.dropShadow.blur._value).toBeGreaterThanOrEqual(8);
+    expect(to.dropShadow.distance._value).toBeGreaterThanOrEqual(3);
+  });
+
+  it("builds subtractFrom rectangle selection descriptors for film sprocket cutouts", () => {
+    const desc = buildSubtractRectSelectionDescriptor({
+      x: 40,
+      y: 100,
+      width: 18,
+      height: 26,
+    });
+    expect(desc._obj).toBe("subtractFrom");
+    const to = desc.to as Record<string, { _value: number }>;
+    expect(to.left._value).toBe(40);
+    expect(to.right._value).toBe(58);
+    expect(to.top._value).toBe(100);
+    expect(to.bottom._value).toBe(126);
+  });
+
+  it("builds uppercase archival caption text layer descriptors positioned inside chinRect", () => {
+    const empty = buildCaptionTextLayerDescriptors(
+      "   ",
+      { x: 100, y: 900, width: 800, height: 180 },
+      1080,
+      1350,
+      false
+    );
+    expect(empty).toHaveLength(0);
+
+    const upright = buildCaptionTextLayerDescriptors(
+      "Buenos Aires · 2026",
+      { x: 100, y: 900, width: 800, height: 180 },
+      1080,
+      1350,
+      false
+    );
+    expect(upright.length).toBeGreaterThanOrEqual(1);
+    const makeText = upright[0];
+    expect(makeText._obj).toBe("make");
+    const usingObj = makeText.using as {
+      textKey: string;
+      textClickPoint: {
+        horizontal: { _value: number };
+        vertical: { _value: number };
+      };
+    };
+    expect(usingObj.textKey).toBe("BUENOS AIRES · 2026");
+    expect(usingObj.textClickPoint.horizontal._value).toBeCloseTo(
+      (500 / 1080) * 100,
+      1
+    );
+    expect(usingObj.textClickPoint.vertical._value).toBeCloseTo(
+      (990 / 1350) * 100,
+      1
+    );
+
+    const rotated = buildCaptionTextLayerDescriptors(
+      "Tokyo",
+      { x: 900, y: 100, width: 160, height: 800 },
+      1080,
+      1350,
+      true
+    );
+    expect(rotated.some((d) => d._obj === "transform")).toBe(true);
   });
 });

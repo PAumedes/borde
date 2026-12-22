@@ -7,22 +7,29 @@ import { computeImagePlacement, computeLayout } from "../engine/layout";
 import type { LayoutConfig, PhotoAsset, Rect } from "../engine/types";
 import {
   assertBatchPlayResults,
+  buildCaptionTextLayerDescriptors,
+  buildCardDropShadowDescriptor,
   buildCloseWithoutSavingDescriptor,
   buildConvertToSrgbDescriptor,
   buildDuplicateMergedDocDescriptor,
   buildGetActiveLayerBoundsDescriptor,
   buildGrainDescriptors,
   buildJpegSaveDescriptor,
-  buildKeylineEffectDescriptor,
   buildLayerGroupDescriptor,
   buildLayerTransformDescriptors,
   buildNewDocumentDescriptor,
+  buildPaneLayerEffectsDescriptor,
   buildRevealSelectionMaskDescriptor,
   buildSelectLayerByNameDescriptor,
   buildSelectRectDescriptor,
   buildSolidColorLayerDescriptor,
+  buildSubtractRectSelectionDescriptor,
   type ActionDescriptor,
 } from "./descriptors";
+import {
+  fetchPhotoshopDocumentThumbnails,
+  type UxpImagingModule,
+} from "./thumbnails";
 
 export interface UxpPsModule {
   app: {
@@ -41,6 +48,7 @@ export interface UxpPsModule {
       options?: Record<string, unknown>
     ) => Promise<Record<string, unknown>[]>;
   };
+  imaging?: UxpImagingModule;
 }
 
 export interface PsDocument {
@@ -140,6 +148,32 @@ export function listOpenPhotoshopDocuments(): PhotoAsset[] {
     previewUrl: "",
     psDocumentId: doc.id,
   }));
+}
+
+export async function loadPhotoshopDocumentThumbnails(
+  assets: readonly PhotoAsset[]
+): Promise<Map<string, string>> {
+  const byAssetId = new Map<string, string>();
+  if (!isUxpEnvironment()) return byAssetId;
+
+  const docAssets = assets.filter((a) => a.psDocumentId != null);
+  if (docAssets.length === 0) return byAssetId;
+
+  const ps = getPhotoshop();
+  const docsById = new Map(ps.app.documents.map((d) => [d.id, d]));
+  const targetDocs: PsDocument[] = [];
+  for (const asset of docAssets) {
+    const doc = docsById.get(asset.psDocumentId!);
+    if (doc) targetDocs.push(doc);
+  }
+  if (targetDocs.length === 0) return byAssetId;
+
+  const byDocId = await fetchPhotoshopDocumentThumbnails(ps, targetDocs);
+  for (const asset of docAssets) {
+    const url = byDocId.get(asset.psDocumentId!);
+    if (url) byAssetId.set(asset.id, url);
+  }
+  return byAssetId;
 }
 
 export async function pickUxpLocalPhotos(): Promise<PhotoAsset[]> {
@@ -308,16 +342,22 @@ async function buildPaneLayer(
   );
 
   // For instant/film frames, create the non-destructive card layer masked to cardRect
+  // (with punched-out sprocket cutouts for film strips and soft dropShadow for paper cards)
   if (frameGeom.styleId !== "gallery") {
+    const cardSteps: ActionDescriptor[] = [
+      buildSolidColorLayerDescriptor(
+        `Frame ${paneIndex + 1} · ${frameGeom.styleId}`,
+        frameGeom.paperColor
+      ),
+      buildSelectRectDescriptor(frameGeom.cardRect),
+      ...frameGeom.sprockets.map(buildSubtractRectSelectionDescriptor),
+      buildRevealSelectionMaskDescriptor(),
+    ];
+    if (frameGeom.hasDropShadow && config.frame.showShadow) {
+      cardSteps.push(buildCardDropShadowDescriptor(frameGeom.cardRect.width));
+    }
     await bp(
-      [
-        buildSolidColorLayerDescriptor(
-          `Frame ${paneIndex + 1} · ${frameGeom.styleId}`,
-          frameGeom.paperColor
-        ),
-        buildSelectRectDescriptor(frameGeom.cardRect),
-        buildRevealSelectionMaskDescriptor(),
-      ],
+      cardSteps,
       `Create ${frameGeom.styleId} card for Pane ${paneIndex + 1}`
     );
   }
@@ -365,11 +405,27 @@ async function buildPaneLayer(
     `Transform and mask Pane ${paneIndex + 1}`
   );
 
-  if (keylinePx > 0) {
-    await bp(
-      [buildKeylineEffectDescriptor(keylinePx, config.passePartout.keylineColor)],
-      `Apply keyline to Pane ${paneIndex + 1}`
+  const paneEffects = buildPaneLayerEffectsDescriptor({
+    keylinePx,
+    keylineColor: config.passePartout.keylineColor,
+    recessedAperture: frameGeom.hasInnerShadow,
+    photoWidthPx: targetPhotoRect.width,
+  });
+  if (paneEffects) {
+    await bp([paneEffects], `Apply layer effects to Pane ${paneIndex + 1}`);
+  }
+
+  if (frameGeom.family === "paper-card" && config.frame.caption.trim()) {
+    const captionSteps = buildCaptionTextLayerDescriptors(
+      config.frame.caption,
+      frameGeom.chinRect,
+      canvasWidth,
+      canvasHeight,
+      frameGeom.effectiveRotated
     );
+    if (captionSteps.length > 0) {
+      await bp(captionSteps, `Add caption to Pane ${paneIndex + 1}`);
+    }
   }
 }
 

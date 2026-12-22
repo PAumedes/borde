@@ -65,7 +65,7 @@ export function buildNewDocumentDescriptor(
     _obj: "make",
     new: {
       _obj: "document",
-      name: `IG Frame Studio (${width}x${height})`,
+      name: `Borde (${width}x${height})`,
       mode: { _class: "RGBColorMode" },
       width: { _unit: "pixelsUnit", _value: width },
       height: { _unit: "pixelsUnit", _value: height },
@@ -84,7 +84,7 @@ export function buildDuplicateMergedDocDescriptor(
     _obj: "duplicate",
     _target: [{ _ref: "document", _id: sourceDocId }],
     merged: true,
-    name: "IG Frame Studio Temp Copy",
+    name: "Borde Temp Copy",
   };
 }
 
@@ -131,17 +131,31 @@ export function buildGetActiveLayerBoundsDescriptor(): ActionDescriptor {
   };
 }
 
+function buildRectShapeDescriptor(rect: Rect): ActionDescriptor {
+  return {
+    _obj: "rectangle",
+    top: { _unit: "pixelsUnit", _value: rect.y },
+    left: { _unit: "pixelsUnit", _value: rect.x },
+    bottom: { _unit: "pixelsUnit", _value: rect.y + rect.height },
+    right: { _unit: "pixelsUnit", _value: rect.x + rect.width },
+  };
+}
+
 export function buildSelectRectDescriptor(rect: Rect): ActionDescriptor {
   return {
     _obj: "set",
     _target: [{ _ref: "channel", _property: "selection" }],
-    to: {
-      _obj: "rectangle",
-      top: { _unit: "pixelsUnit", _value: rect.y },
-      left: { _unit: "pixelsUnit", _value: rect.x },
-      bottom: { _unit: "pixelsUnit", _value: rect.y + rect.height },
-      right: { _unit: "pixelsUnit", _value: rect.x + rect.width },
-    },
+    to: buildRectShapeDescriptor(rect),
+  };
+}
+
+export function buildSubtractRectSelectionDescriptor(
+  rect: Rect
+): ActionDescriptor {
+  return {
+    _obj: "subtractFrom",
+    _target: [{ _ref: "channel", _property: "selection" }],
+    to: buildRectShapeDescriptor(rect),
   };
 }
 
@@ -188,10 +202,78 @@ export function buildLayerTransformDescriptors(
   ];
 }
 
+export interface PaneLayerEffectsOptions {
+  keylinePx: number;
+  keylineColor: string;
+  recessedAperture: boolean;
+  photoWidthPx: number;
+}
+
+export function buildPaneLayerEffectsDescriptor(
+  options: PaneLayerEffectsOptions
+): ActionDescriptor | null {
+  const { keylinePx, keylineColor, recessedAperture, photoWidthPx } = options;
+  if (keylinePx <= 0 && !recessedAperture) return null;
+
+  const effects: ActionDescriptor = { _obj: "layerEffects" };
+
+  if (keylinePx > 0) {
+    effects.frameFX = {
+      _obj: "frameFX",
+      enabled: true,
+      style: { _enum: "frameStyle", _value: "insetFrame" },
+      paintType: { _enum: "frameFill", _value: "solidColor" },
+      mode: { _enum: "blendMode", _value: "normal" },
+      opacity: { _unit: "percentUnit", _value: 100 },
+      size: { _unit: "pixelsUnit", _value: keylinePx },
+      color: buildRgbColorDescriptor(keylineColor),
+    };
+  }
+
+  if (recessedAperture) {
+    const blurPx = clamp(Math.round(photoWidthPx * 0.012), 3, 18);
+    const distancePx = clamp(Math.round(photoWidthPx * 0.005), 1, 8);
+    effects.innerShadow = {
+      _obj: "innerShadow",
+      enabled: true,
+      mode: { _enum: "blendMode", _value: "multiply" },
+      color: buildRgbColorDescriptor("#14100C"),
+      opacity: { _unit: "percentUnit", _value: 34 },
+      useGlobalAngle: false,
+      localLightingAngle: { _unit: "angleUnit", _value: 125 },
+      distance: { _unit: "pixelsUnit", _value: distancePx },
+      chokeMatte: { _unit: "pixelsUnit", _value: 0 },
+      blur: { _unit: "pixelsUnit", _value: blurPx },
+    };
+  }
+
+  return {
+    _obj: "set",
+    _target: [
+      { _ref: "property", _property: "layerEffects" },
+      TARGET_LAYER_REF,
+    ],
+    to: effects,
+  };
+}
+
 export function buildKeylineEffectDescriptor(
   strokePx: number,
   hexColor: string
 ): ActionDescriptor {
+  return buildPaneLayerEffectsDescriptor({
+    keylinePx: strokePx,
+    keylineColor: hexColor,
+    recessedAperture: false,
+    photoWidthPx: 0,
+  })!;
+}
+
+export function buildCardDropShadowDescriptor(
+  cardWidthPx: number
+): ActionDescriptor {
+  const distancePx = clamp(Math.round(cardWidthPx * 0.014), 3, 28);
+  const blurPx = clamp(Math.round(cardWidthPx * 0.036), 8, 64);
   return {
     _obj: "set",
     _target: [
@@ -200,18 +282,110 @@ export function buildKeylineEffectDescriptor(
     ],
     to: {
       _obj: "layerEffects",
-      frameFX: {
-        _obj: "frameFX",
+      dropShadow: {
+        _obj: "dropShadow",
         enabled: true,
-        style: { _enum: "frameStyle", _value: "insetFrame" },
-        paintType: { _enum: "frameFill", _value: "solidColor" },
-        mode: { _enum: "blendMode", _value: "normal" },
-        opacity: { _unit: "percentUnit", _value: 100 },
-        size: { _unit: "pixelsUnit", _value: strokePx },
-        color: buildRgbColorDescriptor(hexColor),
+        mode: { _enum: "blendMode", _value: "multiply" },
+        color: buildRgbColorDescriptor("#16120E"),
+        opacity: { _unit: "percentUnit", _value: 24 },
+        useGlobalAngle: false,
+        localLightingAngle: { _unit: "angleUnit", _value: 120 },
+        distance: { _unit: "pixelsUnit", _value: distancePx },
+        chokeMatte: { _unit: "pixelsUnit", _value: 0 },
+        blur: { _unit: "pixelsUnit", _value: blurPx },
       },
     },
   };
+}
+
+export function buildCaptionTextLayerDescriptors(
+  caption: string,
+  chinRect: Rect | null,
+  canvasWidth: number,
+  canvasHeight: number,
+  rotated: boolean
+): ActionDescriptor[] {
+  const text = caption.trim().toUpperCase();
+  if (!text || !chinRect || canvasWidth <= 0 || canvasHeight <= 0) return [];
+
+  const minorAxis = rotated ? chinRect.width : chinRect.height;
+  const fontSizePt = clamp(Math.round(minorAxis * 0.145), 9, 44);
+  const centerX = chinRect.x + chinRect.width / 2;
+  const centerY = chinRect.y + chinRect.height / 2;
+  const horizontalPct = (centerX / canvasWidth) * 100;
+  const verticalPct = (centerY / canvasHeight) * 100;
+
+  const descriptors: ActionDescriptor[] = [
+    {
+      _obj: "make",
+      _target: [{ _ref: "textLayer" }],
+      using: {
+        _obj: "textLayer",
+        textKey: text,
+        textClickPoint: {
+          _obj: "paint",
+          horizontal: { _unit: "percentUnit", _value: horizontalPct },
+          vertical: { _unit: "percentUnit", _value: verticalPct },
+        },
+        textShape: [
+          {
+            _obj: "textShape",
+            char: { _enum: "char", _value: "paint" },
+            orientation: { _enum: "orientation", _value: "horizontal" },
+          },
+        ],
+        textStyleRange: [
+          {
+            _obj: "textStyleRange",
+            from: 0,
+            to: text.length,
+            textStyle: {
+              _obj: "textStyle",
+              fontPostScriptName: "CourierNewPSMT",
+              fontName: "Courier New",
+              size: { _unit: "pointsUnit", _value: fontSizePt },
+              tracking: 140,
+              color: buildRgbColorDescriptor("#34322F"),
+            },
+          },
+        ],
+        paragraphStyleRange: [
+          {
+            _obj: "paragraphStyleRange",
+            from: 0,
+            to: text.length,
+            paragraphStyle: {
+              _obj: "paragraphStyle",
+              align: { _enum: "alignmentType", _value: "center" },
+            },
+          },
+        ],
+      },
+    },
+    {
+      _obj: "set",
+      _target: [TARGET_LAYER_REF],
+      to: {
+        _obj: "layer",
+        mode: { _enum: "blendMode", _value: "multiply" },
+        opacity: { _unit: "percentUnit", _value: 74 },
+      },
+    },
+  ];
+
+  if (rotated) {
+    descriptors.push({
+      _obj: "transform",
+      _target: [TARGET_LAYER_REF],
+      freeTransformCenterState: {
+        _enum: "quadCenterState",
+        _value: "QCSAverage",
+      },
+      angle: { _unit: "angleUnit", _value: -90 },
+    });
+  }
+
+  return descriptors;
 }
 
 export function buildGrainDescriptors(

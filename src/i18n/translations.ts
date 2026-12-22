@@ -60,7 +60,7 @@ export const translations = {
     "frame.rotate": "Rotate frame 90°",
     "frame.cardShadow": "Subtle instant card shadow",
     "frame.psSimplifiedNote":
-      "In Photoshop, instant & film styles create clean editable card & mask layers (preview-only textures & captions stay in browser preview).",
+      "In Photoshop, instant & film frames build editable card/sprocket masks, drop & aperture shadows, and caption text layers (paper fiber & film edge markings remain browser-only).",
     "frame.passePartout": "Passe-Partout",
     "frame.outerMargin": "Outer Margin",
     "frame.galleryOffset": "Gallery Bottom Offset",
@@ -189,7 +189,7 @@ export const translations = {
     "frame.rotate": "Rotar marco 90°",
     "frame.cardShadow": "Sombra sutil en la tarjeta",
     "frame.psSimplifiedNote":
-      "En Photoshop, los marcos instantáneos y de película crean capas limpias de tarjeta y máscara editables (texturas y textos quedan en la vista previa).",
+      "En Photoshop, los marcos crean capas editables con máscaras, perforaciones, sombras y texto al pie (las fibras de papel y marcas de borde quedan en la vista previa).",
     "frame.passePartout": "Passe-Partout",
     "frame.outerMargin": "Margen Exterior",
     "frame.galleryOffset": "Desfase Inferior de Galería",
@@ -262,12 +262,16 @@ export const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
+export type TranslationParams = Record<string, string | number>;
+
+export interface StatusMessage {
+  key: TranslationKey;
+  params?: TranslationParams;
+}
+
 export function createTranslator(locale: Locale) {
   const dict = translations[locale] ?? translations.en;
-  return (
-    key: TranslationKey,
-    params?: Record<string, string | number>
-  ): string => {
+  return (key: TranslationKey, params?: TranslationParams): string => {
     let text: string = dict[key] ?? translations.en[key];
     if (params) {
       for (const [paramKey, val] of Object.entries(params)) {
@@ -277,4 +281,12 @@ export function createTranslator(locale: Locale) {
     }
     return text;
   };
+}
+
+export function formatStatusMessage(
+  status: StatusMessage | null,
+  t: (key: TranslationKey, params?: TranslationParams) => string
+): string {
+  if (!status) return "";
+  return t(status.key, status.params);
 }

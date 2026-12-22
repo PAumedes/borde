@@ -313,4 +313,93 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
       )
     ).toBe(true);
   });
+
+  it("applies dropShadow, recessed innerShadow, and caption text layer for paper-card frames", async () => {
+    const state: MockState = {
+      docs: [{ id: 10, title: "portrait.psd", width: 2000, height: 2500 }],
+      activeDoc: { id: 10, title: "portrait.psd", width: 2000, height: 2500 },
+      calls: [],
+      nextDocId: 11,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.frame.style = "polaroid-600";
+    cfg.frame.showShadow = true;
+    cfg.frame.caption = "Patagonia";
+    cfg.panes[0].photoId = "ps-doc-10";
+
+    const asset: PhotoAsset = {
+      id: "ps-doc-10",
+      name: "portrait.psd",
+      width: 2000,
+      height: 2500,
+      previewUrl: "",
+      psDocumentId: 10,
+    };
+
+    await runPhotoshopBuild(cfg, [asset]);
+
+    expect(
+      state.calls.some(
+        (c) =>
+          c._obj === "set" &&
+          Boolean((c.to as Record<string, unknown> | undefined)?.dropShadow)
+      )
+    ).toBe(true);
+    expect(
+      state.calls.some(
+        (c) =>
+          c._obj === "set" &&
+          Boolean((c.to as Record<string, unknown> | undefined)?.innerShadow)
+      )
+    ).toBe(true);
+    expect(
+      state.calls.some(
+        (c) =>
+          c._obj === "make" &&
+          (c.using as Record<string, unknown> | undefined)?.textKey ===
+            "PATAGONIA"
+      )
+    ).toBe(true);
+  });
+
+  it("punches sprocket cutouts and omits dropShadow for 35mm film strip frames", async () => {
+    const state: MockState = {
+      docs: [{ id: 10, title: "street.psd", width: 3000, height: 2000 }],
+      activeDoc: { id: 10, title: "street.psd", width: 3000, height: 2000 },
+      calls: [],
+      nextDocId: 11,
+    };
+    installMockUxp(state);
+
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.frame.style = "film-35mm";
+    cfg.frame.showShadow = true;
+    cfg.panes[0].photoId = "ps-doc-10";
+
+    const asset: PhotoAsset = {
+      id: "ps-doc-10",
+      name: "street.psd",
+      width: 3000,
+      height: 2000,
+      previewUrl: "",
+      psDocumentId: 10,
+    };
+
+    await runPhotoshopBuild(cfg, [asset]);
+
+    expect(state.calls.filter((c) => c._obj === "subtractFrom").length).toBeGreaterThanOrEqual(
+      16
+    );
+    expect(
+      state.calls.some(
+        (c) =>
+          c._obj === "set" &&
+          Boolean((c.to as Record<string, unknown> | undefined)?.dropShadow)
+      )
+    ).toBe(false);
+  });
 });

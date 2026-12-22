@@ -131,19 +131,17 @@ export function FrameTab({
 
         {isPaperCard && (
           <>
-            {!inUxp && (
-              <label className="field">
-                <span>{t("frame.caption")}</span>
-                <input
-                  type="text"
-                  className="text-input"
-                  maxLength={48}
-                  placeholder={t("frame.captionPlaceholder")}
-                  value={frame.caption}
-                  onChange={(e) => onPatchFrame({ caption: e.target.value })}
-                />
-              </label>
-            )}
+            <label className="field">
+              <span>{t("frame.caption")}</span>
+              <input
+                type="text"
+                className="text-input"
+                maxLength={48}
+                placeholder={t("frame.captionPlaceholder")}
+                value={frame.caption}
+                onChange={(e) => onPatchFrame({ caption: e.target.value })}
+              />
+            </label>
 
             <label className="checkbox-row">
               <input
@@ -156,18 +154,16 @@ export function FrameTab({
               {t("frame.rotate")}
             </label>
 
-            {!inUxp && (
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={frame.showShadow}
-                  onChange={(e) =>
-                    onPatchFrame({ showShadow: e.target.checked })
-                  }
-                />
-                {t("frame.cardShadow")}
-              </label>
-            )}
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={frame.showShadow}
+                onChange={(e) =>
+                  onPatchFrame({ showShadow: e.target.checked })
+                }
+              />
+              {t("frame.cardShadow")}
+            </label>
           </>
         )}
 

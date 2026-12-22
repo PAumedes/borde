@@ -47,11 +47,17 @@ import type {
   PhotoAsset,
   TemplateId,
 } from "./engine/types";
-import { createTranslator, type Locale } from "./i18n/translations";
+import {
+  createTranslator,
+  formatStatusMessage,
+  type Locale,
+  type StatusMessage,
+} from "./i18n/translations";
 import { createSamplePhotos } from "./preview/samplePhotos";
 import {
   isUxpEnvironment,
   listOpenPhotoshopDocuments,
+  loadPhotoshopDocumentThumbnails,
   pickUxpLocalPhotos,
   runPhotoshopBuild,
 } from "./uxp/photoshopBridge";
@@ -90,7 +96,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<PanelTab>("layout");
   const [selectedPane, setSelectedPane] = useState<number>(0);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
-  const [statusMessage, setStatusMessage] = useState<string>("");
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(
+    null
+  );
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const startedDecodeIdsRef = useRef<Set<string>>(new Set());
@@ -121,8 +129,27 @@ export function App() {
     };
   }, []);
 
+  const hydratePsThumbnails = useCallback(
+    async (docs: PhotoAsset[], isCancelled?: () => boolean) => {
+      if (!inUxp || docs.length === 0) return;
+      const thumbMap = await loadPhotoshopDocumentThumbnails(docs);
+      if (isCancelled?.() || thumbMap.size === 0) return;
+      thumbMap.forEach((_, id) => {
+        startedDecodeIdsRef.current.delete(id);
+      });
+      setPhotos((prev) =>
+        prev.map((p) => {
+          const url = thumbMap.get(p.id);
+          return url ? { ...p, previewUrl: url } : p;
+        })
+      );
+    },
+    [inUxp]
+  );
+
   // Initialize sample photos in browser preview or open docs in Photoshop UXP
   useEffect(() => {
+    let cancelled = false;
     const initialAssets = inUxp
       ? listOpenPhotoshopDocuments()
       : createSamplePhotos();
@@ -138,7 +165,15 @@ export function App() {
         })),
       })
     );
-  }, [inUxp]);
+
+    if (inUxp) {
+      void hydratePsThumbnails(initialAssets, () => cancelled);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [inUxp, hydratePsThumbnails]);
 
   // Single-pass image decode per asset (never restarts in-flight decodes)
   useEffect(() => {
@@ -159,7 +194,7 @@ export function App() {
         if (img.naturalWidth > 0 && img.naturalHeight > 0) {
           setPhotos((prev) =>
             prev.map((p) =>
-              p.id === asset.id
+              p.id === asset.id && p.psDocumentId == null
                 ? { ...p, width: img.naturalWidth, height: img.naturalHeight }
                 : p
             )
@@ -207,8 +242,8 @@ export function App() {
     if (!canRestore) return;
     commitConfig(restoreConfigPreservingPhotos);
     setSelectedPane(0);
-    setStatusMessage(t("app.restoredStatus"));
-  }, [canRestore, commitConfig, t]);
+    setStatusMessage({ key: "app.restoredStatus" });
+  }, [canRestore, commitConfig]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl+Y to redo
   useEffect(() => {
@@ -355,7 +390,10 @@ export function App() {
         templateDef.paneCount
       ),
     }));
-    setStatusMessage(t("status.loadedPhotos", { count: newAssets.length }));
+    setStatusMessage({
+      key: "status.loadedPhotos",
+      params: { count: newAssets.length },
+    });
     e.target.value = "";
   };
 
@@ -373,7 +411,10 @@ export function App() {
         templateDef.paneCount
       ),
     }));
-    setStatusMessage(t("status.addedFiles", { count: picked.length }));
+    setStatusMessage({
+      key: "status.addedFiles",
+      params: { count: picked.length },
+    });
   };
 
   const handleRefreshPsDocs = () => {
@@ -388,7 +429,11 @@ export function App() {
       );
       return nextPhotos;
     });
-    setStatusMessage(t("status.foundDocs", { count: docs.length }));
+    setStatusMessage({
+      key: "status.foundDocs",
+      params: { count: docs.length },
+    });
+    void hydratePsThumbnails(docs);
   };
 
   const handleSwapPanes = () => {
@@ -409,12 +454,15 @@ export function App() {
     );
     const img = activePhotoId ? loadedImages.get(activePhotoId) : undefined;
     if (!img) {
-      setStatusMessage(t("status.needPreviewImage"));
+      setStatusMessage({ key: "status.needPreviewImage" });
       return;
     }
     const sampled = sampleMutedColorFromImage(img);
     patchConfig({ backgroundColor: sampled });
-    setStatusMessage(t("status.sampledColor", { hex: sampled }));
+    setStatusMessage({
+      key: "status.sampledColor",
+      params: { hex: sampled },
+    });
   };
 
   const hasPendingAssignedBrowserImages = (): boolean => {
@@ -430,46 +478,46 @@ export function App() {
 
   const handleExport = async () => {
     if (!inUxp && hasPendingAssignedBrowserImages()) {
-      setStatusMessage(t("status.imagesPending"));
+      setStatusMessage({ key: "status.imagesPending" });
       return;
     }
 
     setIsExporting(true);
-    setStatusMessage(t("status.exporting"));
+    setStatusMessage({ key: "status.exporting" });
     try {
       if (inUxp) {
         const res = await runPhotoshopBuild(config, photos);
         if (res.outcome === "cancelled") {
-          setStatusMessage(t("status.psCancelled"));
+          setStatusMessage({ key: "status.psCancelled" });
         } else if (res.outcome === "exported-srgb-jpeg") {
-          setStatusMessage(
-            t("status.psExportedSrgbJpeg", {
-              width: res.width,
-              height: res.height,
-            })
-          );
+          setStatusMessage({
+            key: "status.psExportedSrgbJpeg",
+            params: { width: res.width, height: res.height },
+          });
         } else if (res.outcome === "exported-jpeg") {
-          setStatusMessage(
-            t("status.psExportedJpeg", {
-              width: res.width,
-              height: res.height,
-            })
-          );
+          setStatusMessage({
+            key: "status.psExportedJpeg",
+            params: { width: res.width, height: res.height },
+          });
         } else {
-          setStatusMessage(
-            t("status.psCreatedPsd", {
-              width: res.width,
-              height: res.height,
-            })
-          );
+          setStatusMessage({
+            key: "status.psCreatedPsd",
+            params: { width: res.width, height: res.height },
+          });
         }
       } else {
         const filename = await downloadLayoutAsJpeg(config, loadedImages);
-        setStatusMessage(t("status.downloaded", { filename }));
+        setStatusMessage({
+          key: "status.downloaded",
+          params: { filename },
+        });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      setStatusMessage(t("status.exportFailed", { message }));
+      setStatusMessage({
+        key: "status.exportFailed",
+        params: { message },
+      });
     } finally {
       setIsExporting(false);
     }
@@ -668,7 +716,7 @@ export function App() {
               {exportLabel}
             </button>
             <div className="status-line" role="status" aria-live="polite">
-              {statusMessage}
+              {formatStatusMessage(statusMessage, t)}
             </div>
           </footer>
         </aside>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createTranslator, translations } from "./translations";
+import {
+  createTranslator,
+  formatStatusMessage,
+  translations,
+  type StatusMessage,
+} from "./translations";
 
 describe("EN/ES i18n translations", () => {
   it("has 100% key parity between English and Spanish dictionaries", () => {
@@ -42,6 +47,23 @@ describe("EN/ES i18n translations", () => {
     );
     expect(tEn("status.exportFailed", { message: "Price: $&" })).toBe(
       "Export failed: Price: $&"
+    );
+  });
+
+  it("retranslates structured StatusMessage entries dynamically across locales", () => {
+    const status: StatusMessage = {
+      key: "status.psExportedSrgbJpeg",
+      params: { width: 1080, height: 1350 },
+    };
+    expect(formatStatusMessage(null, createTranslator("en"))).toBe("");
+    expect(formatStatusMessage(status, createTranslator("en"))).toContain(
+      "1080×1350"
+    );
+    expect(formatStatusMessage(status, createTranslator("en"))).not.toBe(
+      formatStatusMessage(status, createTranslator("es"))
+    );
+    expect(formatStatusMessage(status, createTranslator("es"))).toContain(
+      "1080×1350"
     );
   });
 });
