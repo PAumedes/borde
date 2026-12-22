@@ -32,10 +32,25 @@ import {
   undoHistory,
 } from "./engine/history";
 import {
+  isEditableKeyTarget,
+  resolveWorkspaceKeyCommand,
+} from "./engine/keyboard";
+import {
+  clamp,
   computeLayout,
   createDefaultConfig,
   getTemplateDef,
+  MAX_ZOOM,
+  MIN_ZOOM,
 } from "./engine/layout";
+import {
+  applyPresetPreservingPhotos,
+  createCustomPreset,
+  deleteCustomPreset,
+  loadCustomPresets,
+  saveCustomPresets,
+  type BordePreset,
+} from "./engine/presets";
 import type {
   AspectRatioId,
   ExportConfig,
@@ -87,6 +102,9 @@ export function App() {
   const undoAvailable = canUndo(history);
   const canRestore = useMemo(() => !isDefaultConfig(config), [config]);
   const [photos, setPhotos] = useState<PhotoAsset[]>([]);
+  const [customPresets, setCustomPresets] = useState<BordePreset[]>(() =>
+    loadCustomPresets()
+  );
   const [loadedImages, setLoadedImages] = useState<Map<string, HTMLImageElement>>(
     () => new Map()
   );
@@ -245,32 +263,115 @@ export function App() {
     setStatusMessage({ key: "app.restoredStatus" });
   }, [canRestore, commitConfig]);
 
-  // Keyboard shortcuts: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl+Y to redo
+  const handleApplyPreset = useCallback(
+    (preset: BordePreset) => {
+      commitConfig((prev) => applyPresetPreservingPhotos(prev, preset));
+      setSelectedPane(0);
+      setStatusMessage({
+        key: "status.presetApplied",
+        params: { name: preset.nameKey ? t(preset.nameKey) : preset.name },
+      });
+    },
+    [commitConfig, t]
+  );
+
+  const handleSavePreset = useCallback(
+    (name: string) => {
+      const created = createCustomPreset(name, config);
+      setCustomPresets((prev) => {
+        const next = [created, ...prev];
+        saveCustomPresets(next);
+        return next;
+      });
+      setStatusMessage({
+        key: "status.presetSaved",
+        params: { name: created.name },
+      });
+    },
+    [config]
+  );
+
+  const handleDeletePreset = useCallback((id: string) => {
+    setCustomPresets((prev) => {
+      const next = deleteCustomPreset(prev, id);
+      saveCustomPresets(next);
+      return next;
+    });
+  }, []);
+
+  // Workspace keyboard shortcuts: Undo/Redo, Arrow pan, +/- zoom, 0 reset, 1..3 panes
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "TEXTAREA" ||
-          (target.tagName === "INPUT" &&
-            (target as HTMLInputElement).type !== "range" &&
-            (target as HTMLInputElement).type !== "checkbox"))
-      ) {
-        return;
-      }
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (key === "z" && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if ((key === "z" && e.shiftKey) || key === "y") {
-        e.preventDefault();
-        handleRedo();
+      if (isEditableKeyTarget(e.target)) return;
+      const isRangeInput =
+        (e.target as HTMLElement | null)?.tagName === "INPUT" &&
+        (e.target as HTMLInputElement).type === "range";
+
+      const cmd = resolveWorkspaceKeyCommand(e, templateDef.paneCount);
+      if (!cmd) return;
+      if (isRangeInput && cmd.type === "nudge-pan") return;
+
+      e.preventDefault();
+      switch (cmd.type) {
+        case "undo":
+          handleUndo();
+          break;
+        case "redo":
+          handleRedo();
+          break;
+        case "select-pane":
+          setSelectedPane(cmd.paneIndex);
+          break;
+        case "reset-pane":
+          commitConfig((prev) => ({
+            ...prev,
+            panes: prev.panes.map((p, i) =>
+              i === selectedPane ? { ...p, zoom: 1, panX: 0, panY: 0 } : p
+            ),
+          }));
+          break;
+        case "nudge-pan":
+          commitConfig(
+            (prev) => ({
+              ...prev,
+              panes: prev.panes.map((p, i) =>
+                i === selectedPane
+                  ? {
+                      ...p,
+                      panX: clamp(Number((p.panX + cmd.dx).toFixed(3)), -1, 1),
+                      panY: clamp(Number((p.panY + cmd.dy).toFixed(3)), -1, 1),
+                    }
+                  : p
+              ),
+            }),
+            `pane:${selectedPane}:keypan`
+          );
+          break;
+        case "nudge-zoom":
+          commitConfig(
+            (prev) => ({
+              ...prev,
+              panes: prev.panes.map((p, i) =>
+                i === selectedPane
+                  ? {
+                      ...p,
+                      zoom: clamp(
+                        Number((p.zoom + cmd.delta).toFixed(2)),
+                        MIN_ZOOM,
+                        MAX_ZOOM
+                      ),
+                    }
+                  : p
+              ),
+            }),
+            `pane:${selectedPane}:keyzoom`
+          );
+          break;
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [commitConfig, handleRedo, handleUndo, selectedPane, templateDef.paneCount]);
 
   const patchConfig = useCallback(
     (patch: Partial<LayoutConfig>) => {
@@ -670,8 +771,12 @@ export function App() {
                 templateDef={templateDef}
                 selectedPane={selectedPane}
                 photos={photos}
+                customPresets={customPresets}
                 inUxp={inUxp}
                 onPatchConfig={patchConfig}
+                onApplyPreset={handleApplyPreset}
+                onSavePreset={handleSavePreset}
+                onDeletePreset={handleDeletePreset}
                 onSelectTemplate={handleSelectTemplate}
                 onSelectAspect={handleSelectAspect}
                 onUpdatePane={updatePane}

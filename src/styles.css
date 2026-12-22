@@ -370,6 +370,51 @@ body,
   gap: 5px;
 }
 
+.preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.preset-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.preset-delete-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.preset-save-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.preset-save-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .pill-btn {
   background: var(--bg-elevated);
   color: var(--text-primary);
