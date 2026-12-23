@@ -1,6 +1,6 @@
 {
   "name": "borde",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Borde — Minimalistic Adobe Photoshop UXP plugin for Instagram framing, diptychs/triptychs, gallery passe-partout, Polaroid & Instax instant frames, Diapo slides, 35mm/70mm film, and film grain.",
   "author": "Patricio Aumedes <patricioaumedes@gmail.com>",
