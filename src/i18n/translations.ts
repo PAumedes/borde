@@ -183,7 +183,7 @@ export const translations = {
     "help.exportBody":
       "Exports 8-bit sRGB JPEGs sized for Instagram (4:5, 3:4, 1:1, 1.91:1, 9:16) or creates a layered PSD with Smart Objects and pane masks. Your original files are never modified.",
     "help.docsLink": "Open Full Online How-To & Help Docs",
-    "help.downloadPlugin": "Check GitHub Releases",
+    "help.downloadPlugin": "Download Latest Plugin (.ccx)",
   },
   es: {
     "app.title": "Borde",
@@ -368,7 +368,7 @@ export const translations = {
     "help.exportBody":
       "Exporta JPEGs sRGB de 8 bits optimizados para Instagram (4:5, 3:4, 1:1, 1.91:1, 9:16) o crea un PSD en capas con Objetos Inteligentes y máscaras. Tus archivos originales nunca se alteran.",
     "help.docsLink": "Abrir Documentación y Guías Completas",
-    "help.downloadPlugin": "Consultar GitHub Releases",
+    "help.downloadPlugin": "Descargar Último Plugin (.ccx)",
   },
 } as const;
 

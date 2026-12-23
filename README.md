@@ -13,7 +13,7 @@ Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 6
 [![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
 [![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.es.md)
 
-**[Try Live Web App](https://paumedes.github.io/borde/app/)** · **[Install in Photoshop](#installation)** · **[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/borde/)** · **[Help Reference](https://paumedes.github.io/borde/help.html)**
+**[Try Live Web App](https://paumedes.github.io/borde/app/)** · **[Download Plugin (.ccx)](https://github.com/PAumedes/borde/releases/latest)** · **[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/borde/)** · **[Help Reference](https://paumedes.github.io/borde/help.html)**
 
 </div>
 

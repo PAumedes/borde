@@ -45,7 +45,7 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
   if (!open) return null;
 
   const docsUrl = `https://paumedes.github.io/borde/help.html?lang=${locale}`;
-  const releaseUrl = "https://github.com/PAumedes/borde/releases";
+  const releaseUrl = "https://github.com/PAumedes/borde/releases/latest";
   const launchInUxp = (event: React.MouseEvent, url: string) => {
     if (!isUxpEnvironment()) return;
     event.preventDefault();
