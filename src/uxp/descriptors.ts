@@ -390,14 +390,14 @@ export function buildCaptionTextLayerDescriptors(
 
 export function buildGrainDescriptors(
   grain: GrainConfig,
-  photosGroupName = "Photos"
+  photosGroupName: string | null = "Photos"
 ): ActionDescriptor[] {
   const params = computePhotoshopGrainParams(grain);
   if (!params.enabled) return [];
 
   const steps: ActionDescriptor[] = [];
 
-  if (params.clipToPhotos) {
+  if (params.clipToPhotos && photosGroupName) {
     steps.push(buildSelectLayerByNameDescriptor(photosGroupName));
   }
 

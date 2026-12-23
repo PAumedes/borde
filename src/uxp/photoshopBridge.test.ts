@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultConfig } from "../engine/layout";
 import type { PhotoAsset } from "../engine/types";
 import {
+  openExternalUrl,
   runPhotoshopBuild,
   type PsDocument,
   type UxpFileEntry,
@@ -21,6 +22,7 @@ function installMockUxp(
   options: {
     failNewDoc?: boolean;
     cancelSave?: boolean;
+    openExternal?: NonNullable<NonNullable<UxpModule["shell"]>["openExternal"]>;
     onBatchPlay?: (
       descriptors: Record<string, unknown>[]
     ) => Record<string, unknown>[] | null;
@@ -78,6 +80,13 @@ function installMockUxp(
               title: "IG Frame Studio Temp Copy",
               width: 3000,
               height: 2000,
+              layers: [{
+                id: 100,
+                duplicate: async (target: PsDocument) => {
+                  state.calls.push({ _obj: "duplicate-layer", documentId: target.id });
+                  return { id: 101 };
+                },
+              }],
             };
             state.docs.push(doc);
             state.activeDoc = doc;
@@ -107,6 +116,7 @@ function installMockUxp(
 
   const createSessionToken = vi.fn((entry: UxpFileEntry) => `token:${entry.name}`);
   const uxp: UxpModule = {
+    shell: { openExternal: options.openExternal },
     storage: {
       localFileSystem: {
         getFileForOpening: vi.fn(async () => null),
@@ -131,6 +141,16 @@ function installMockUxp(
 
 afterEach(() => {
   delete (globalThis as unknown as { require?: unknown }).require;
+});
+
+it("uses UXP consent text and propagates a link launch failure", async () => {
+  const openExternal = vi.fn(async () => "Launch denied");
+  installMockUxp(
+    { docs: [], activeDoc: null, calls: [], nextDocId: 1 },
+    { openExternal }
+  );
+  await expect(openExternalUrl("https://example.com", "Open help?")).rejects.toThrow("Launch denied");
+  expect(openExternal).toHaveBeenCalledWith("https://example.com", "Open help?");
 });
 
 describe("runPhotoshopBuild safety & UXP bridge", () => {
@@ -205,6 +225,8 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
           JSON.stringify(c._target) === JSON.stringify([{ _ref: "document", _id: 10 }])
       )
     ).toBe(true);
+    expect(state.calls).toContainEqual({ _obj: "duplicate-layer", documentId: 11 });
+    expect(state.calls.some((c) => c._obj === "copyMerged" || c._obj === "paste")).toBe(false);
   });
 
   it("uses UXP createSessionToken for local file placeEvent and reads real layer bounds", async () => {
@@ -277,6 +299,19 @@ describe("runPhotoshopBuild safety & UXP bridge", () => {
     await expect(runPhotoshopBuild(cfg, [])).rejects.toThrow(
       /no longer available/i
     );
+    expect(state.calls).toHaveLength(0);
+  });
+
+  it("rejects a cached Photoshop asset whose source document has since closed", async () => {
+    const state: MockState = { docs: [], activeDoc: null, calls: [], nextDocId: 1 };
+    installMockUxp(state);
+    const cfg = createDefaultConfig();
+    cfg.exportConfig.mode = "psd";
+    cfg.panes[0].photoId = "closed";
+    await expect(runPhotoshopBuild(cfg, [{
+      id: "closed", name: "closed.psd", width: 100, height: 100,
+      previewUrl: "", psDocumentId: 99,
+    }])).rejects.toThrow(/no longer available/i);
     expect(state.calls).toHaveLength(0);
   });
 

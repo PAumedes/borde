@@ -1,6 +1,7 @@
 import type { Rect } from "./types";
 
-const MAX_EXPORT_PIXELS = 64_000_000;
+export const MAX_EXPORT_PIXELS = 64_000_000;
+export const MAX_EXPORT_EDGE = 8192;
 
 export function scaleRect(rect: Rect, scale: number): Rect {
   return {
@@ -116,10 +117,16 @@ export function sampleMutedColorFromImage(img: HTMLImageElement): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
+export function canExportCanvas(width: number, height: number): boolean {
+  return width > 0 && height > 0 &&
+    Math.max(width, height) <= MAX_EXPORT_EDGE &&
+    width * height <= MAX_EXPORT_PIXELS;
+}
+
 export function assertExportDimensions(width: number, height: number): void {
-  if (width * height > MAX_EXPORT_PIXELS) {
+  if (!canExportCanvas(width, height)) {
     throw new Error(
-      `Export dimensions ${width}×${height} exceed browser canvas limit (max 64 MP). Reduce custom size or use 1× scale.`
+      `Export dimensions ${width}×${height} exceed browser canvas limit (${MAX_EXPORT_EDGE} px per side, ${MAX_EXPORT_PIXELS / 1_000_000} MP).`
     );
   }
 }

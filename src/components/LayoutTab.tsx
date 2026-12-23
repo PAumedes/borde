@@ -22,6 +22,7 @@ interface LayoutTabProps {
   templateDef: TemplateDefinition;
   selectedPane: number;
   photos: PhotoAsset[];
+  failedImageIds: ReadonlySet<string>;
   inUxp: boolean;
   onPatchConfig: (patch: Partial<LayoutConfig>) => void;
   onSelectTemplate: (id: TemplateId) => void;
@@ -32,6 +33,7 @@ interface LayoutTabProps {
   onBrowserUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onRefreshPsDocs: () => void;
   onPickUxpFiles: () => void;
+  onRemoveBrowserPhoto: (photo: PhotoAsset) => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
@@ -40,6 +42,7 @@ export function LayoutTab({
   templateDef,
   selectedPane,
   photos,
+  failedImageIds,
   inUxp,
   onPatchConfig,
   onSelectTemplate,
@@ -50,6 +53,7 @@ export function LayoutTab({
   onBrowserUpload,
   onRefreshPsDocs,
   onPickUxpFiles,
+  onRemoveBrowserPhoto,
   t,
 }: LayoutTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -69,9 +73,9 @@ export function LayoutTab({
               type="button"
               className={`pill-btn ${config.aspectRatio === preset.id ? "active" : ""}`}
               onClick={() => onSelectAspect(preset.id)}
-              title={preset.description}
+              title={t(`layout.aspect.${preset.id}`)}
             >
-              {preset.shortLabel}
+              {preset.id === "custom" ? t("layout.custom") : preset.shortLabel}
             </button>
           ))}
         </div>
@@ -271,20 +275,30 @@ export function LayoutTab({
           {photos.map((photo) => {
             const isAssigned = config.panes[targetPaneIdx]?.photoId === photo.id;
             return (
-              <button
-                key={photo.id}
-                type="button"
-                className={`photo-thumb ${isAssigned ? "active" : ""}`}
-                onClick={() => onUpdatePane(targetPaneIdx, { photoId: photo.id })}
-                title={`${photo.name} (${photo.width}×${photo.height})`}
-              >
-                {photo.previewUrl ? (
-                  <img src={photo.previewUrl} alt={photo.name} />
-                ) : (
-                  <div className="photo-thumb-placeholder">PSD</div>
+              <div key={photo.id}>
+                <button
+                  type="button"
+                  className={`photo-thumb ${isAssigned ? "active" : ""}`}
+                  onClick={() => onUpdatePane(targetPaneIdx, { photoId: photo.id })}
+                  title={`${photo.name} (${photo.width}×${photo.height})`}
+                >
+                  {!inUxp && failedImageIds.has(photo.id) ? (
+                    <div className="photo-thumb-placeholder">{t("layout.photoDecodeFailed")}</div>
+                  ) : photo.previewUrl ? (
+                    <img src={photo.previewUrl} alt={photo.name} />
+                  ) : (
+                    <div className="photo-thumb-placeholder">PSD</div>
+                  )}
+                  <span className="photo-thumb-name">{photo.name}</span>
+                </button>
+                {!inUxp && photo.previewUrl.startsWith("blob:") && (
+                  <button type="button" className="secondary-btn"
+                    aria-label={t("layout.removeNamedPhoto", { name: photo.name })}
+                    onClick={() => onRemoveBrowserPhoto(photo)}>
+                    {t("layout.removePhoto")}
+                  </button>
                 )}
-                <span className="photo-thumb-name">{photo.name}</span>
-              </button>
+              </div>
             );
           })}
         </div>

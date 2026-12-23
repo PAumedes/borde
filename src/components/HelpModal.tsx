@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Locale, TranslationKey } from "../i18n/translations";
-import { openExternalUrl } from "../uxp/photoshopBridge";
+import { isUxpEnvironment, openExternalUrl } from "../uxp/photoshopBridge";
 
 interface HelpModalProps {
   open: boolean;
@@ -20,9 +20,11 @@ const HELP_SECTIONS: Array<[TranslationKey, TranslationKey]> = [
 export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [failedLink, setFailedLink] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setFailedLink(false);
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus();
 
@@ -43,7 +45,13 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
   if (!open) return null;
 
   const docsUrl = `https://paumedes.github.io/borde/help.html?lang=${locale}`;
-  const releaseUrl = "https://github.com/PAumedes/borde/releases/latest";
+  const releaseUrl = "https://github.com/PAumedes/borde/releases";
+  const launchInUxp = (event: React.MouseEvent, url: string) => {
+    if (!isUxpEnvironment()) return;
+    event.preventDefault();
+    setFailedLink(false);
+    void openExternalUrl(url, t("help.openLinkConsent")).catch(() => setFailedLink(true));
+  };
 
   return (
     <div
@@ -83,10 +91,7 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
             target="_blank"
             rel="noreferrer"
             className="docs-link"
-            onClick={(e) => {
-              e.preventDefault();
-              void openExternalUrl(releaseUrl);
-            }}
+            onClick={(e) => launchInUxp(e, releaseUrl)}
           >
             ↓ {t("help.downloadPlugin")} ↗
           </a>
@@ -95,14 +100,12 @@ export function HelpModal({ open, locale, onClose, t }: HelpModalProps) {
             target="_blank"
             rel="noreferrer"
             className="docs-link"
-            onClick={(e) => {
-              e.preventDefault();
-              void openExternalUrl(docsUrl);
-            }}
+            onClick={(e) => launchInUxp(e, docsUrl)}
           >
             {t("help.docsLink")} ↗
           </a>
         </div>
+        {failedLink && <p role="status">{t("help.openLinkFailed")}</p>}
       </div>
     </div>
   );

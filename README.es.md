@@ -13,7 +13,7 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 [![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
 [![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.md)
 
-**[Probar App en Vivo](https://paumedes.github.io/borde/app/?lang=es)** · **[Descargar Plugin (.ccx)](https://github.com/PAumedes/borde/releases/latest)** · **[English](README.md)** · **[Español](README.es.md)** · **[Guías Paso a Paso](https://paumedes.github.io/borde/how-to.html?lang=es)** · **[Ayuda y Referencia](https://paumedes.github.io/borde/help.html?lang=es)**
+**[Probar App en Vivo](https://paumedes.github.io/borde/app/?lang=es)** · **[Instalar en Photoshop](#instalación)** · **[English](README.md)** · **[Español](README.es.md)** · **[Guías Paso a Paso](https://paumedes.github.io/borde/how-to.html?lang=es)** · **[Ayuda y Referencia](https://paumedes.github.io/borde/help.html?lang=es)**
 
 </div>
 
@@ -33,7 +33,7 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 
 ## Qué incluye Borde
 
-- **Marcos Instantáneos, Diapositiva y Película**: Proporciones auténticas para **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide** y **Diapositiva Kodak Ektachrome** (con borde separado, sombra sutil, rotación y texto al pie por panel), más tiras planas de **Película 35mm** y **Película 70mm**.
+- **Marcos instantáneos, diapositivas y película**: Polaroid 600, Fujifilm Instax Mini, Square y Wide, diapositivas Kodak Ektachrome y tiras perforadas de 35 y 70 mm. Un solo panel de película abarca todo el ancho del lienzo. Photoshop usa marcos editables simplificados; las texturas escaneadas, las marcas del borde y los sellos de diapositiva son exclusivos de la web.
 - **Passe-Partout de Galería**: Margen exterior uniforme, desfase inferior estilo museo, separación interna, filete interior fino y fondo blanco, negro, crema o tomado de tu foto (en vista previa web).
 - **Duplas, Trípticos y Grilla 2×2 (Varias Fotos o Una Foto)**: Simple, Lado a Lado, Apilada, Entera + Detalle, 3 Columnas, 3 Filas, Destacada Izq., Destacada Sup. y Grilla 2×2 — con Intercambiar / Rotar paneles en un clic.
 - **Carruseles Continuos de Instagram (2–10 Diapositivas)**: Divide panorámicas o secuencias en 2–10 diapositivas continuas con guías monocromáticas sutiles en vista previa, exportación JPEG por diapositiva y guías verticales en Photoshop (modo PSD).
@@ -47,16 +47,16 @@ Relaciones de aspecto para Instagram, duplas y trípticos, passe-partout de gale
 
 ## Instalación
 
-1. Descarga el instalador `.ccx` desde [GitHub Releases](https://github.com/PAumedes/borde/releases) y haz doble clic para instalarlo con Creative Cloud Desktop.
-2. Abre **Adobe Photoshop (v24.4+)** → **Plugins → Borde**.
-
-Para compilar localmente con **UXP Developer Tool**:
+### Compilar y cargar con UXP Developer Tool (recomendado)
 ```bash
 git clone https://github.com/PAumedes/borde.git
 cd borde
 npm install
 npm run build:uxp
 ```
+En **UXP Developer Tool**, pulsa **Add Plugin**, selecciona `dist-uxp/manifest.json` y pulsa **Load**. En **Adobe Photoshop (v24.4+)**, abre **Plugins → Borde**.
+
+Si hay un archivo `borde-vX.Y.Z.ccx` en [GitHub Releases](https://github.com/PAumedes/borde/releases), también puedes instalarlo con doble clic mediante Creative Cloud Desktop.
 
 ---
 

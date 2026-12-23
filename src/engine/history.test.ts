@@ -6,6 +6,7 @@ import {
   isDefaultConfig,
   pushHistory,
   redoHistory,
+  removePhotoFromHistory,
   restoreConfigPreservingPhotos,
   undoHistory,
 } from "./history";
@@ -55,6 +56,22 @@ describe("history", () => {
     // Different key starts a new undo step immediately
     h = pushHistory(h, 40, { now: 1350, coalesceKey: "grain.size" });
     expect(h.past).toEqual([0, 30]);
+  });
+
+  it("does not restore a removed browser upload when undoing or redoing edits", () => {
+    const config = createDefaultConfig();
+    config.panes[0].photoId = "upload-1";
+    config.panes[1].photoId = "upload-2";
+    const edited = pushHistory(createHistory(config), { ...config, splitRatio: 0.7 });
+    const withFuture = undoHistory(edited);
+    const cleaned = removePhotoFromHistory(edited, "upload-1");
+    const undone = undoHistory(cleaned);
+    const redone = redoHistory(removePhotoFromHistory(withFuture, "upload-1"));
+
+    expect(redone.present.splitRatio).toBe(0.7);
+    for (const snapshot of [cleaned.present, undone.present, redone.present]) {
+      expect(snapshot.panes.slice(0, 2).map((pane) => pane.photoId)).toEqual([null, "upload-2"]);
+    }
   });
 
   it("caps past history length to maxSteps", () => {

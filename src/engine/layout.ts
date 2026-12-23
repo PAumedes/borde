@@ -17,6 +17,7 @@ export const MIN_CAROUSEL_SLIDES = 1;
 export const MAX_CAROUSEL_SLIDES = 10;
 export const MIN_CUSTOM_DIM = 200;
 export const MAX_CUSTOM_DIM = 6000;
+const MIN_SPLIT_RATIO = 0.2;
 
 export const ASPECT_RATIO_PRESETS: readonly AspectRatioPreset[] = Object.freeze(
   (
@@ -336,7 +337,7 @@ export function computeLayout(config: LayoutConfig): ComputedLayout {
     clamp(config.passePartout.keylinePx, 0, 16) * config.scale
   );
 
-  const ratio = clamp(config.splitRatio, 0.2, 0.8);
+  const ratio = clamp(config.splitRatio, MIN_SPLIT_RATIO, 1 - MIN_SPLIT_RATIO);
   const panes = computeTemplatePanes(
     config.template,
     innerBounds,
@@ -357,13 +358,20 @@ export function computeLayout(config: LayoutConfig): ComputedLayout {
   };
 }
 
+const MIN_SPLIT_PANE_PX = 16;
+
+function minimumSplitPaneSize(span: number, segments: number): number {
+  return Math.max(1, Math.min(MIN_SPLIT_PANE_PX, Math.floor(span / segments)));
+}
+
 function capAxisGutter(
   totalSpan: number,
   requestedGutter: number,
   segments: number
 ): number {
   const gaps = Math.max(1, segments - 1);
-  const maxGutter = Math.max(0, Math.floor((totalSpan - segments) / gaps));
+  const reserved = minimumSplitPaneSize(totalSpan, segments) * segments;
+  const maxGutter = Math.max(0, Math.floor((totalSpan - reserved) / gaps));
   return clamp(requestedGutter, 0, maxGutter);
 }
 
@@ -373,13 +381,16 @@ function splitAxisTwo(
   bounds: Rect,
   axis: Axis,
   gutter: number,
-  ratio: number
+  ratio?: number
 ): [Rect, Rect] {
   const { x, y, width, height } = bounds;
   const total = axis === "x" ? width : height;
-  const effGutter = capAxisGutter(total, gutter, 2);
+  const minPane = minimumSplitPaneSize(total, 2);
+  const effGutter = ratio === undefined
+    ? capAxisGutter(total, gutter, 2)
+    : clamp(gutter, 0, Math.max(0, total - Math.ceil(minPane / MIN_SPLIT_RATIO)));
   const avail = Math.max(2, total - effGutter);
-  const first = clamp(Math.round(avail * ratio), 1, avail - 1);
+  const first = clamp(Math.round(avail * (ratio ?? 0.5)), minPane, avail - minPane);
   const second = avail - first;
   if (axis === "x") {
     return [
@@ -422,7 +433,7 @@ function splitAxisThree(
 function splitTwoHorizontal(
   bounds: Rect,
   gutter: number,
-  ratio: number
+  ratio?: number
 ): [Rect, Rect] {
   return splitAxisTwo(bounds, "x", gutter, ratio);
 }
@@ -430,7 +441,7 @@ function splitTwoHorizontal(
 function splitTwoVertical(
   bounds: Rect,
   gutter: number,
-  ratio: number
+  ratio?: number
 ): [Rect, Rect] {
   return splitAxisTwo(bounds, "y", gutter, ratio);
 }
@@ -473,7 +484,7 @@ function computeTemplatePanes(
 
     case "triptych-feature-left": {
       const [leftPane, rightCol] = splitTwoHorizontal(bounds, gutter, ratio);
-      const [rightTop, rightBottom] = splitTwoVertical(rightCol, gutter, 0.5);
+      const [rightTop, rightBottom] = splitTwoVertical(rightCol, gutter);
       return [leftPane, rightTop, rightBottom];
     }
 
@@ -481,19 +492,17 @@ function computeTemplatePanes(
       const [topPane, bottomRow] = splitTwoVertical(bounds, gutter, ratio);
       const [bottomLeft, bottomRight] = splitTwoHorizontal(
         bottomRow,
-        gutter,
-        0.5
+        gutter
       );
       return [topPane, bottomLeft, bottomRight];
     }
 
     case "quad-grid": {
-      const [topRow, bottomRow] = splitTwoVertical(bounds, gutter, 0.5);
-      const [topLeft, topRight] = splitTwoHorizontal(topRow, gutter, 0.5);
+      const [topRow, bottomRow] = splitTwoVertical(bounds, gutter);
+      const [topLeft, topRight] = splitTwoHorizontal(topRow, gutter);
       const [bottomLeft, bottomRight] = splitTwoHorizontal(
         bottomRow,
-        gutter,
-        0.5
+        gutter
       );
       return [topLeft, topRight, bottomLeft, bottomRight];
     }

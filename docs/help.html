@@ -41,12 +41,11 @@
       <div class="cta-row" style="justify-content: flex-start; margin-bottom: 24px;">
         <a
           class="btn btn-primary"
-          href="https://github.com/PAumedes/borde/releases/latest"
-          target="_blank"
-          rel="noreferrer"
-          data-en="↓ Download Latest Plugin (.ccx)"
-          data-es="↓ Descargar Último Plugin (.ccx)"
-        >↓ Download Latest Plugin (.ccx)</a>
+          href="./how-to.html"
+          data-preserve-lang="./how-to.html"
+          data-en="Install in Photoshop"
+          data-es="Instalar en Photoshop"
+        >Install in Photoshop</a>
       </div>
 
       <section class="guide-section">
@@ -104,15 +103,14 @@
         <h2 data-en="Photoshop Layered PSD Structure" data-es="Estructura del PSD en Capas en Photoshop">Photoshop Layered PSD Structure</h2>
         <p
           style="color: var(--muted);"
-          data-en="When exporting in <strong>Layered PSD</strong> mode, Borde creates a brand-new unsaved document (leaving all source documents untouched) with this exact non-destructive layer stack:"
-          data-es="Al exportar en modo <strong>PSD en Capas</strong>, Borde crea un documento nuevo sin guardar (sin alterar tus archivos originales) con esta pila de capas no destructiva:"
+          data-en="<strong>Layered PSD</strong> creates an unsaved Photoshop document without changing sources. The layers depend on the frame and grain settings:"
+          data-es="<strong>PSD en capas</strong> crea un documento de Photoshop sin guardar y no altera los originales. Las capas dependen del marco y el grano:"
         ></p>
-        <pre><code>Film Grain                 (50% Neutral Gray · Soft Light · clipped to Photos if Photos Only)
-└── Photos/                (Layer Group)
-    ├── Pane 3 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
-    ├── Pane 2 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
-    └── Pane 1 · photo.jpg (Smart Object + Rectangular Layer Mask + optional Inset Keyline FX)
-Passe-Partout Background   (Solid Color Fill Layer)</code></pre>
+        <ul>
+          <li data-en="Photos: one masked Smart Object per assigned pane. Film and paper styles add masked card layers; paper cards can also have shadows and editable captions." data-es="Fotos: un objeto inteligente con máscara por panel asignado. Los estilos de película y papel añaden capas de marco con máscara; los marcos de papel también pueden incluir sombras y textos editables."></li>
+          <li data-en="Optional film grain: a Soft Light layer for the canvas, or layers clipped to the individual photos." data-es="Grano opcional: una capa de luz suave para el lienzo o capas recortadas a cada foto."></li>
+          <li data-en="Passe-partout background: a solid-color fill layer." data-es="Fondo de passe-partout: una capa de relleno de color uniforme."></li>
+        </ul>
       </section>
 
       <section class="guide-section">

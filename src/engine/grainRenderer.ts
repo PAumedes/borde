@@ -5,7 +5,6 @@ import {
 import {
   createOffscreenCanvas,
   createSeededRandom,
-  paintTiledSurface,
 } from "./canvasUtils";
 import type { GrainConfig, Rect } from "./types";
 
@@ -149,7 +148,7 @@ export function drawFilmGrain(
   renderScale: number,
   clipRects: Rect[] | null
 ): void {
-  if (grain.amount <= 0) return;
+  if (grain.amount <= 0 || clipRects?.length === 0) return;
 
   const params = computeCanvasGrainParams(grain, width, height, renderScale);
   if (!params.enabled) return;
@@ -159,7 +158,23 @@ export function drawFilmGrain(
 
   const stepW = Math.max(1, params.noiseWidth * params.grainScale);
   const stepH = Math.max(1, params.noiseHeight * params.grainScale);
-  const paintArea: Rect = { x: 0, y: 0, width, height };
+  const tileStarts = new Map<number, Set<number>>();
+  for (const rect of clipRects ?? [{ x: 0, y: 0, width, height }]) {
+    const endRow = Math.ceil(Math.min(height, rect.y + rect.height) / stepH);
+    const endCol = Math.ceil(Math.min(width, rect.x + rect.width) / stepW);
+    for (let row = Math.floor(Math.max(0, rect.y) / stepH); row < endRow; row++) {
+      const cols = tileStarts.get(row) ?? new Set<number>();
+      for (let col = Math.floor(Math.max(0, rect.x) / stepW); col < endCol; col++) {
+        cols.add(col);
+      }
+      tileStarts.set(row, cols);
+    }
+  }
+  const paintTiles = (tile: HTMLCanvasElement) => {
+    for (const [row, cols] of tileStarts) {
+      for (const col of cols) ctx.drawImage(tile, col * stepW, row * stepH, stepW, stepH);
+    }
+  };
 
   ctx.save();
   if (clipRects && clipRects.length > 0) {
@@ -178,7 +193,7 @@ export function drawFilmGrain(
     OVERLAY_ALPHA_CAP,
     params.alpha * OVERLAY_ALPHA_SCALE
   );
-  paintTiledSurface(ctx, tiles.overlayTile, paintArea, stepW, stepH);
+  paintTiles(tiles.overlayTile);
 
   // Pass 2: crisp micro-grain pass so deep blacks and paper borders show texture too
   ctx.globalCompositeOperation = "source-over";
@@ -186,7 +201,7 @@ export function drawFilmGrain(
     DIRECT_ALPHA_CAP,
     params.alpha * DIRECT_ALPHA_SCALE
   );
-  paintTiledSurface(ctx, tiles.directTile, paintArea, stepW, stepH);
+  paintTiles(tiles.directTile);
 
   ctx.restore();
 }

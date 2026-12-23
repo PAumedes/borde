@@ -42,6 +42,35 @@ describe("resolveCanvasDimensions", () => {
 });
 
 describe("computeLayout", () => {
+  it("keeps the diptych split adjustable when a large gutter competes with a small canvas", () => {
+    const cfg = createDefaultConfig();
+    Object.assign(cfg, {
+      aspectRatio: "custom", customWidth: 200, customHeight: 200,
+      template: "diptych-col",
+    });
+    Object.assign(cfg.passePartout, { marginPercent: 25, gutterPx: 80 });
+
+    const wideLeft = computeLayout({ ...cfg, splitRatio: 0.8 });
+    const wideRight = computeLayout({ ...cfg, splitRatio: 0.2 });
+    const equal = computeLayout({ ...cfg, splitRatio: 0.5 });
+    expect(wideLeft.panes[0].width).toBeGreaterThan(equal.panes[0].width);
+    expect(equal.panes[0].width).toBeGreaterThan(wideRight.panes[0].width);
+    for (const layout of [wideLeft, wideRight, equal]) {
+      const [left, right] = layout.panes;
+      expect(Math.min(left.width, right.width)).toBeGreaterThanOrEqual(16);
+      expect(right.x + right.width).toBe(layout.innerBounds.x + layout.innerBounds.width);
+    }
+  });
+  it("preserves useful pane widths when a large gutter competes with a small canvas", () => {
+    const cfg = createDefaultConfig();
+    Object.assign(cfg, {
+      aspectRatio: "custom", customWidth: 200, customHeight: 200,
+      template: "triptych-col",
+    });
+    Object.assign(cfg.passePartout, { marginPercent: 25, gutterPx: 80 });
+    expect(computeLayout(cfg).panes.map((pane) => pane.width)).toEqual([16, 16, 16]);
+  });
+
   it("applies uniform passe-partout and gallery bottom offset", () => {
     const cfg = createDefaultConfig();
     cfg.aspectRatio = "4:5";

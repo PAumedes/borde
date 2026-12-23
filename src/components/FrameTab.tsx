@@ -260,14 +260,15 @@ export function FrameTab({
         <div className="swatch-row">
           {BACKGROUND_SWATCHES.map((swatch) => {
             const active = config.backgroundColor.toUpperCase() === swatch.hex;
+            const label = t(`frame.swatch.${swatch.hex}` as TranslationKey);
             return (
               <button
                 key={swatch.hex}
                 type="button"
                 className={`swatch ${active ? "active" : ""}`}
                 style={{ backgroundColor: swatch.hex }}
-                title={swatch.label}
-                aria-label={swatch.label}
+                title={label}
+                aria-label={label}
                 aria-pressed={active}
                 onClick={() => onChangeBackground(swatch.hex)}
               />
