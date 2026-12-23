@@ -129,60 +129,54 @@ function drawCarouselSlideGuides(
   const h = Math.max(1, Math.round(layout.canvasHeight * renderScale));
 
   ctx.save();
-  // High-contrast vertical swipe-boundary cut lines (white halo + bold blue dashes + edge notches)
+  // Refined monochrome charcoal-and-white swipe-boundary cut guides
   for (let i = 1; i < layout.slideCount; i++) {
-    const x = Math.round(i * layout.slideWidth * renderScale);
+    const x = Math.round(i * layout.slideWidth * renderScale) + 0.5;
 
-    // Continuous translucent white casing so the cut line pops on dark photos/mats
+    // Soft translucent white halo so the cut line reads clearly over dark areas
     ctx.setLineDash([]);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
 
-    // Bold blue dashed cut guide (unmistakable on light & dark areas)
-    ctx.setLineDash([8, 5]);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#2563EB";
+    // Crisp monochrome charcoal dashed line
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(24, 24, 27, 0.82)";
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
 
-    // Top & bottom cut-mark chevrons
+    // Subtle monochrome top & bottom crop ticks
     ctx.setLineDash([]);
-    ctx.fillStyle = "#2563EB";
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(24, 24, 27, 0.85)";
     ctx.beginPath();
-    ctx.moveTo(x - 6, 0);
-    ctx.lineTo(x + 6, 0);
-    ctx.lineTo(x, 7);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(x - 6, h);
-    ctx.lineTo(x + 6, h);
-    ctx.lineTo(x, h - 7);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(x - 4, 0.75);
+    ctx.lineTo(x + 4, 0.75);
+    ctx.moveTo(x - 4, h - 0.75);
+    ctx.lineTo(x + 4, h - 0.75);
+    ctx.stroke();
   }
   ctx.setLineDash([]);
 
-  // Crisp slide number pills at top center of each slide
-  const badgeH = 18;
-  const badgeW = 22;
-  ctx.font = '600 11px "Inter", system-ui, -apple-system, sans-serif';
+  // Minimal slide number pills at top center of each slide
+  const badgeH = 17;
+  const badgeW = 20;
+  ctx.font = '600 10px "Inter", system-ui, -apple-system, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let i = 0; i < layout.slideCount; i++) {
     const cx = (i + 0.5) * layout.slideWidth * renderScale;
     const bx = Math.round(cx - badgeW / 2);
     const by = 6;
-    ctx.fillStyle = "rgba(18, 18, 20, 0.86)";
+    ctx.fillStyle = "rgba(24, 24, 27, 0.78)";
     ctx.fillRect(bx, by, badgeW, badgeH);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
     ctx.lineWidth = 1;
     ctx.strokeRect(bx + 0.5, by + 0.5, badgeW - 1, badgeH - 1);
     ctx.fillStyle = "#FFFFFF";

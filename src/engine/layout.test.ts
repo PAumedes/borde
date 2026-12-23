@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCarouselSlideFileName,
   computeCarouselSlideRects,
+  computeDragPanDelta,
   computeImagePlacement,
   computeLayout,
   createDefaultConfig,
@@ -225,5 +226,17 @@ describe("computeImagePlacement", () => {
     expect(buildCarouselSlideFileName("borde", "1:1", 9, 10)).toBe(
       "borde_1x1_slide-10-of-10.jpg"
     );
+  });
+
+  it("maps pointer drag canvas pixels 1:1 to image displacement via computeDragPanDelta", () => {
+    const pane = { x: 0, y: 0, width: 1000, height: 1000 };
+    // 2000x1000 landscape photo in 1000x1000 pane at cover 1x -> drawW=2000, overflowX=500, overflowY=0
+    const before = computeImagePlacement(pane, 2000, 1000, "cover", 1, 0, 0);
+    const { dPanX, dPanY } = computeDragPanDelta(125, 80, pane, 2000, 1000, "cover", 1);
+    expect(dPanX).toBeCloseTo(0.25);
+    expect(dPanY).toBe(0);
+
+    const after = computeImagePlacement(pane, 2000, 1000, "cover", 1, dPanX, dPanY);
+    expect(after.drawRect.x - before.drawRect.x).toBeCloseTo(125);
   });
 });

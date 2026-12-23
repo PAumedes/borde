@@ -524,3 +524,35 @@ export function computeImagePlacement(
     },
   };
 }
+
+/**
+ * Converts a pointer drag distance in canvas pixels into normalized pan deltas (-1..1)
+ * so the dragged photograph tracks the user's cursor 1:1 without over-sensitivity.
+ */
+export function computeDragPanDelta(
+  dragCanvasDx: number,
+  dragCanvasDy: number,
+  pane: Rect,
+  imageWidth: number,
+  imageHeight: number,
+  fitMode: FitMode,
+  zoom: number
+): { dPanX: number; dPanY: number } {
+  const safeImgW = Math.max(1, imageWidth);
+  const safeImgH = Math.max(1, imageHeight);
+  const safeZoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+
+  const scaleX = pane.width / safeImgW;
+  const scaleY = pane.height / safeImgH;
+  const baseScale =
+    fitMode === "cover" ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+  const finalScale = baseScale * safeZoom;
+
+  const overflowX = Math.max(0, (safeImgW * finalScale - pane.width) / 2);
+  const overflowY = Math.max(0, (safeImgH * finalScale - pane.height) / 2);
+
+  return {
+    dPanX: overflowX > 0.5 ? dragCanvasDx / overflowX : 0,
+    dPanY: overflowY > 0.5 ? dragCanvasDy / overflowY : 0,
+  };
+}

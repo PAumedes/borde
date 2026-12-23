@@ -6,10 +6,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
-import { filterImageFiles } from "../engine/assignments";
+import { filterImageFiles, resolvePaneSourceId } from "../engine/assignments";
 import { renderLayoutToCanvas } from "../engine/canvasRenderer";
 import { computePaneFrameGeometry } from "../engine/frames";
-import { clamp, createDefaultPane, MAX_ZOOM, MIN_ZOOM } from "../engine/layout";
+import {
+  clamp,
+  computeDragPanDelta,
+  createDefaultPane,
+  MAX_ZOOM,
+  MIN_ZOOM,
+} from "../engine/layout";
 import type { ComputedLayout, LayoutConfig, PaneState } from "../engine/types";
 import type { TranslationKey } from "../i18n/translations";
 import { ResettableSlider } from "./ResettableSlider";
@@ -30,7 +36,7 @@ interface PreviewCanvasProps {
 }
 
 const PREVIEW_MAX_DIM = 960;
-const PAN_SENSITIVITY = 2.6;
+const FALLBACK_PAN_SENSITIVITY = 1.0;
 const WHEEL_ZOOM_STEP = 0.1;
 
 export function PreviewCanvas({
@@ -119,14 +125,60 @@ export function PreviewCanvas({
     const canvas = canvasRef.current;
     if (!drag || !canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const dx =
-      ((e.clientX - drag.startX) / Math.max(1, rect.width)) * PAN_SENSITIVITY;
-    const dy =
-      ((e.clientY - drag.startY) / Math.max(1, rect.height)) * PAN_SENSITIVITY;
+    const screenDx = e.clientX - drag.startX;
+    const screenDy = e.clientY - drag.startY;
+
+    const paneState = config.panes[drag.paneIndex];
+    const paneRect = layout.panes[drag.paneIndex];
+    const sourceId = resolvePaneSourceId(
+      config.panes,
+      drag.paneIndex,
+      config.sourceMode
+    );
+    const img = sourceId ? loadedImages.get(sourceId) : undefined;
+
+    let dPanX: number;
+    let dPanY: number;
+
+    if (
+      img &&
+      img.naturalWidth > 0 &&
+      img.naturalHeight > 0 &&
+      paneState &&
+      paneRect
+    ) {
+      const fullWidthSpan =
+        layout.panes.length === 1 ? layout.canvasWidth : undefined;
+      const geom = computePaneFrameGeometry(
+        paneRect,
+        config.frame.style,
+        config.frame.rotated,
+        fullWidthSpan
+      );
+      const canvasDx = (screenDx / Math.max(1, rect.width)) * layout.canvasWidth;
+      const canvasDy =
+        (screenDy / Math.max(1, rect.height)) * layout.canvasHeight;
+      const delta = computeDragPanDelta(
+        canvasDx,
+        canvasDy,
+        geom.photoRect,
+        img.naturalWidth,
+        img.naturalHeight,
+        paneState.fitMode,
+        paneState.zoom
+      );
+      dPanX = delta.dPanX;
+      dPanY = delta.dPanY;
+    } else {
+      dPanX =
+        (screenDx / Math.max(1, rect.width)) * FALLBACK_PAN_SENSITIVITY;
+      dPanY =
+        (screenDy / Math.max(1, rect.height)) * FALLBACK_PAN_SENSITIVITY;
+    }
 
     onUpdatePane(drag.paneIndex, {
-      panX: clamp(drag.startPanX + dx, -1, 1),
-      panY: clamp(drag.startPanY + dy, -1, 1),
+      panX: clamp(drag.startPanX + dPanX, -1, 1),
+      panY: clamp(drag.startPanY + dPanY, -1, 1),
     });
   };
 
