@@ -31,6 +31,7 @@ import {
   isDefaultConfig,
   pushHistory,
   redoHistory,
+  removePhotoFromHistory,
   replacePresentHistory,
   restoreConfigPreservingPhotos,
   undoHistory,
@@ -568,10 +569,7 @@ export function App() {
     });
     const remaining = photos.filter((photo) => photo.id !== asset.id);
     setPhotos(remaining);
-    setHistory((prev) => replacePresentHistory(prev, {
-      ...prev.present,
-      panes: reconcilePaneAssignments(prev.present.panes, remaining),
-    }));
+    setHistory((prev) => removePhotoFromHistory(prev, asset.id));
   };
 
   const handleUxpPickFiles = async () => {

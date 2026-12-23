@@ -114,6 +114,27 @@ export function replacePresentHistory<T>(
   };
 }
 
+export function removePhotoFromHistory(
+  state: HistoryState<LayoutConfig>,
+  photoId: string
+): HistoryState<LayoutConfig> {
+  const clearPhoto = (config: LayoutConfig): LayoutConfig => {
+    if (!config.panes.some((pane) => pane.photoId === photoId)) return config;
+    return {
+      ...config,
+      panes: config.panes.map((pane) =>
+        pane.photoId === photoId ? { ...pane, photoId: null } : pane
+      ),
+    };
+  };
+  return {
+    ...state,
+    past: state.past.map(clearPhoto),
+    present: clearPhoto(state.present),
+    future: state.future.map(clearPhoto),
+  };
+}
+
 /**
  * Restores all layout, frame, passe-partout, grain, and export settings to
  * defaults while preserving the user's assigned photoIds across panes.
