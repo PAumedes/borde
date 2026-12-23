@@ -62,6 +62,14 @@ export function TemplateIcon({ id }: { id: TemplateId }) {
           <rect x="15" y="19" width="9" height="9" rx="1" fill="currentColor" fillOpacity="0.45" />
         </>
       )}
+      {id === "quad-grid" && (
+        <>
+          <rect x="4" y="4" width="9" height="11" rx="1" fill="currentColor" fillOpacity="0.8" />
+          <rect x="15" y="4" width="9" height="11" rx="1" fill="currentColor" fillOpacity="0.65" />
+          <rect x="4" y="17" width="9" height="11" rx="1" fill="currentColor" fillOpacity="0.55" />
+          <rect x="15" y="17" width="9" height="11" rx="1" fill="currentColor" fillOpacity="0.45" />
+        </>
+      )}
     </svg>
   );
 }

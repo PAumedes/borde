@@ -23,12 +23,13 @@ export type TemplateId =
   | "triptych-col"
   | "triptych-row"
   | "triptych-feature-left"
-  | "triptych-feature-top";
+  | "triptych-feature-top"
+  | "quad-grid";
 
 export interface TemplateDefinition {
   id: TemplateId;
   label: string;
-  category: "single" | "diptych" | "triptych";
+  category: "single" | "diptych" | "triptych" | "quad";
   paneCount: number;
   supportsSplitRatio: boolean;
   defaultSplitRatio: number;

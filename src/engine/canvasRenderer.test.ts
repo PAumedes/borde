@@ -282,6 +282,7 @@ describe("canvasRenderer characterization tests", () => {
       "triptych-row",
       "triptych-feature-left",
       "triptych-feature-top",
+      "quad-grid",
     ] as const;
     const sourceModes = ["multi", "single"] as const;
     const frameStyles = [
@@ -305,6 +306,7 @@ describe("canvasRenderer characterization tests", () => {
       ["p1", fakeImg],
       ["p2", fakeImg],
       ["p3", fakeImg],
+      ["p4", fakeImg],
     ]);
 
     // Exhaustive check across templates × sourceModes × frameStyles with 3-slide carousel
@@ -319,6 +321,7 @@ describe("canvasRenderer characterization tests", () => {
           cfg.panes[0].photoId = "p1";
           cfg.panes[1].photoId = "p2";
           cfg.panes[2].photoId = "p3";
+          cfg.panes[3].photoId = "p4";
 
           const rec = createRecordingContext();
           const layout = renderLayoutToContext(rec.ctx, cfg, imgs, {

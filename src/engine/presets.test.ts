@@ -40,6 +40,7 @@ describe("curated and custom presets engine", () => {
       "photo-a",
       "photo-b",
       "photo-c",
+      null,
     ]);
     expect(next.exportConfig.fileNamePrefix).toBe("my-shoot");
   });

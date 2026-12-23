@@ -58,6 +58,7 @@ export const translations = {
     "preset.portra35mm": "Portra 35mm",
     "preset.ektachromeSlide": "Ektachrome Slide",
     "preset.panoramaCarousel": "Panorama Carousel",
+    "preset.contactSheet2x2": "Contact Sheet 2×2",
     "template.single": "Single",
     "template.diptych-col": "Side by Side",
     "template.diptych-row": "Stacked",
@@ -66,6 +67,7 @@ export const translations = {
     "template.triptych-row": "3 Rows",
     "template.triptych-feature-left": "Feature Left",
     "template.triptych-feature-top": "Feature Top",
+    "template.quad-grid": "2×2 Grid",
     "frame.style": "Frame Style",
     "frame.style.gallery": "Gallery Mat",
     "frame.style.polaroid-600": "Polaroid 600",
@@ -140,7 +142,7 @@ export const translations = {
     "help.close": "Close",
     "help.shortcutsTitle": "Canvas Controls",
     "help.shortcutsBody":
-      "Click any pane (or press 1–3) to select it. Drag or use Arrow keys (Shift for larger steps) to pan, scroll or press +/- to zoom (1×–4×), press 0 to reset crop, and double-click any slider to reset its default. Drop photos straight onto any pane in the browser app.",
+      "Click any pane (or press 1–4) to select it. Drag or use Arrow keys (Shift for larger steps) to pan, scroll or press +/- to zoom (1×–4×), press 0 to reset crop, and double-click any slider to reset its default. Drop photos straight onto any pane in the browser app.",
     "help.modesTitle": "Multi-Photo vs. Single Photo",
     "help.modesBody":
       "Multi-Photo assigns a different photograph to each pane of a dupla or triptych. Single Photo lets you frame one photograph across multiple panes (e.g. full shot + zoomed detail crop).",
@@ -214,6 +216,7 @@ export const translations = {
     "preset.portra35mm": "Portra 35mm",
     "preset.ektachromeSlide": "Diapo Ektachrome",
     "preset.panoramaCarousel": "Carrusel Panorámico",
+    "preset.contactSheet2x2": "Hoja de Contacto 2×2",
     "template.single": "Simple",
     "template.diptych-col": "Lado a Lado",
     "template.diptych-row": "Apilada",
@@ -222,6 +225,7 @@ export const translations = {
     "template.triptych-row": "3 Filas",
     "template.triptych-feature-left": "Destacada Izq.",
     "template.triptych-feature-top": "Destacada Sup.",
+    "template.quad-grid": "Grilla 2×2",
     "frame.style": "Estilo de Marco",
     "frame.style.gallery": "Galería",
     "frame.style.polaroid-600": "Polaroid 600",
@@ -296,7 +300,7 @@ export const translations = {
     "help.close": "Cerrar",
     "help.shortcutsTitle": "Controles del Lienzo",
     "help.shortcutsBody":
-      "Haz clic en un panel (o pulsa 1–3) para seleccionarlo. Arrastra o usa las flechas (Shift para pasos mayores) para mover, rueda o +/- para zoom (1×–4×), 0 para reiniciar el recorte y doble clic en cualquier deslizador para su valor por defecto. Arrastra fotos directo sobre cualquier panel en la app web.",
+      "Haz clic en un panel (o pulsa 1–4) para seleccionarlo. Arrastra o usa las flechas (Shift para pasos mayores) para mover, rueda o +/- para zoom (1×–4×), 0 para reiniciar el recorte y doble clic en cualquier deslizador para su valor por defecto. Arrastra fotos directo sobre cualquier panel en la app web.",
     "help.modesTitle": "Varias Fotos vs. Una Foto",
     "help.modesBody":
       "Varias Fotos asigna una fotografía distinta a cada panel de una dupla o tríptico. Una Foto permite encuadrar una misma foto en varios paneles (por ejemplo, plano general + detalle con zoom).",

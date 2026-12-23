@@ -65,7 +65,8 @@ export function resolveWorkspaceKeyCommand(
       return { type: "reset-pane" };
     case "1":
     case "2":
-    case "3": {
+    case "3":
+    case "4": {
       const idx = Number(e.key) - 1;
       return idx < paneCount ? { type: "select-pane", paneIndex: idx } : null;
     }

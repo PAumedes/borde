@@ -77,5 +77,19 @@ describe("workspace keyboard shortcut resolver", () => {
         2
       )
     ).toBeNull();
+
+    expect(
+      resolveWorkspaceKeyCommand(
+        { key: "4", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false },
+        4
+      )
+    ).toEqual({ type: "select-pane", paneIndex: 3 });
+
+    expect(
+      resolveWorkspaceKeyCommand(
+        { key: "4", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false },
+        3
+      )
+    ).toBeNull();
   });
 });

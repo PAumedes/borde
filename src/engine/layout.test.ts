@@ -122,6 +122,7 @@ describe("computeLayout", () => {
       "triptych-row",
       "triptych-feature-left",
       "triptych-feature-top",
+      "quad-grid",
     ] as const;
 
     for (const template of allTemplates) {
@@ -238,5 +239,25 @@ describe("computeImagePlacement", () => {
 
     const after = computeImagePlacement(pane, 2000, 1000, "cover", 1, dPanX, dPanY);
     expect(after.drawRect.x - before.drawRect.x).toBeCloseTo(125);
+  });
+
+  it("computes the 2x2 quad-grid template with exact 4-pane geometry and uniform gutters", () => {
+    const cfg = createDefaultConfig();
+    cfg.aspectRatio = "1:1";
+    cfg.template = "quad-grid";
+    cfg.passePartout.marginPercent = 0;
+    cfg.passePartout.gutterPx = 20;
+
+    const layout = computeLayout(cfg);
+    expect(layout.panes).toHaveLength(4);
+    const [tl, tr, bl, br] = layout.panes;
+    expect(tl.width + layout.gutterPx + tr.width).toBe(1080);
+    expect(bl.width + layout.gutterPx + br.width).toBe(1080);
+    expect(tl.height + layout.gutterPx + bl.height).toBe(1080);
+    expect(tr.height + layout.gutterPx + br.height).toBe(1080);
+    expect(tr.x).toBe(tl.x + tl.width + layout.gutterPx);
+    expect(bl.y).toBe(tl.y + tl.height + layout.gutterPx);
+    expect(br.x).toBe(tr.x);
+    expect(br.y).toBe(bl.y);
   });
 });

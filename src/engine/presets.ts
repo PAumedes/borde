@@ -177,6 +177,26 @@ export const BUILT_IN_PRESETS: readonly BordePreset[] = Object.freeze([
       grain: { amount: 15, size: 1.0, roughness: 45, target: "photos" },
     }),
   },
+  {
+    id: "contact-sheet-2x2",
+    name: "Contact Sheet 2×2",
+    nameKey: "preset.contactSheet2x2",
+    builtIn: true,
+    settings: buildPresetSettings({
+      aspectRatio: "4:5",
+      carouselSlides: 1,
+      template: "quad-grid",
+      backgroundColor: "#141414",
+      passePartout: {
+        marginPercent: 6,
+        galleryOffsetPercent: 0,
+        gutterPx: 14,
+        keylinePx: 0,
+      },
+      frame: { style: "gallery" },
+      grain: { amount: 16, size: 1.0, roughness: 46, target: "photos" },
+    }),
+  },
 ]);
 
 export function extractPresetSettings(config: LayoutConfig): PresetSettings {

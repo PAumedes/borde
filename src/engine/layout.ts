@@ -140,6 +140,14 @@ export const TEMPLATES: readonly TemplateDefinition[] = Object.freeze(
     supportsSplitRatio: true,
     defaultSplitRatio: 0.58,
   },
+  {
+    id: "quad-grid",
+    label: "Quad · 2×2 Grid",
+    category: "quad",
+    paneCount: 4,
+    supportsSplitRatio: false,
+    defaultSplitRatio: 0.5,
+  },
     ] satisfies TemplateDefinition[]
   ).map((tpl) => Object.freeze(tpl))
 );
@@ -212,7 +220,12 @@ export function createDefaultConfig(): LayoutConfig {
       monochrome: true,
       target: "photos",
     },
-    panes: [createDefaultPane(), createDefaultPane(), createDefaultPane()],
+    panes: [
+      createDefaultPane(),
+      createDefaultPane(),
+      createDefaultPane(),
+      createDefaultPane(),
+    ],
     exportConfig: {
       mode: "jpeg",
       jpegQuality: 90,
@@ -472,6 +485,17 @@ function computeTemplatePanes(
         0.5
       );
       return [topPane, bottomLeft, bottomRight];
+    }
+
+    case "quad-grid": {
+      const [topRow, bottomRow] = splitTwoVertical(bounds, gutter, 0.5);
+      const [topLeft, topRight] = splitTwoHorizontal(topRow, gutter, 0.5);
+      const [bottomLeft, bottomRight] = splitTwoHorizontal(
+        bottomRow,
+        gutter,
+        0.5
+      );
+      return [topLeft, topRight, bottomLeft, bottomRight];
     }
   }
 }
