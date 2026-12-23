@@ -27,6 +27,8 @@ interface LayoutTabProps {
   onSelectTemplate: (id: TemplateId) => void;
   onSelectAspect: (id: AspectRatioId) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
+  onSwapPaneNext: () => void;
+  onRotatePanes: () => void;
   onBrowserUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onRefreshPsDocs: () => void;
   onPickUxpFiles: () => void;
@@ -43,6 +45,8 @@ export function LayoutTab({
   onSelectTemplate,
   onSelectAspect,
   onUpdatePane,
+  onSwapPaneNext,
+  onRotatePanes,
   onBrowserUpload,
   onRefreshPsDocs,
   onPickUxpFiles,
@@ -199,6 +203,31 @@ export function LayoutTab({
               : t("layout.photoForPane", { n: selectedPane + 1 })}
           </span>
           <div className="action-row">
+            {config.sourceMode === "multi" && templateDef.paneCount > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={onSwapPaneNext}
+                  title={t("layout.swapPanesTitle", {
+                    a: selectedPane + 1,
+                    b: ((selectedPane + 1) % templateDef.paneCount) + 1,
+                  })}
+                >
+                  {t("layout.swapPanes")}
+                </button>
+                {templateDef.paneCount > 2 && (
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={onRotatePanes}
+                    title={t("layout.rotatePanesTitle")}
+                  >
+                    {t("layout.rotatePanes")}
+                  </button>
+                )}
+              </>
+            )}
             {inUxp ? (
               <>
                 <button

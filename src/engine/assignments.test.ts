@@ -5,6 +5,8 @@ import {
   findMissingAssignedPanes,
   reconcilePaneAssignments,
   resolvePaneSourceId,
+  rotatePanes,
+  swapPanes,
 } from "./assignments";
 import { createDefaultPane } from "./layout";
 import type { PhotoAsset } from "./types";
@@ -76,6 +78,54 @@ describe("pane photo assignment policy", () => {
       "sunset.jpg",
       "scan.PNG",
       "film.webp",
+    ]);
+  });
+
+  it("swaps two panes immutably including photoId, crop, and caption, ignoring invalid indices", () => {
+    const panes = [
+      { ...createDefaultPane(), photoId: "a", zoom: 1.4, caption: "ONE" },
+      { ...createDefaultPane(), photoId: "b", panX: 0.25, caption: "TWO" },
+      { ...createDefaultPane(), photoId: "c" },
+    ];
+
+    const swapped = swapPanes(panes, 0, 1);
+    expect(swapped.map((p) => p.photoId)).toEqual(["b", "a", "c"]);
+    expect(swapped[0].panX).toBe(0.25);
+    expect(swapped[0].caption).toBe("TWO");
+    expect(swapped[1].zoom).toBe(1.4);
+    expect(swapped[1].caption).toBe("ONE");
+    // Original array is untouched
+    expect(panes[0].photoId).toBe("a");
+
+    // Out-of-bounds or identical indices are safe no-ops
+    expect(swapPanes(panes, 1, 1).map((p) => p.photoId)).toEqual(["a", "b", "c"]);
+    expect(swapPanes(panes, -1, 2).map((p) => p.photoId)).toEqual(["a", "b", "c"]);
+    expect(swapPanes(panes, 0, 9).map((p) => p.photoId)).toEqual(["a", "b", "c"]);
+  });
+
+  it("rotates active panes forward or backward while leaving inactive trailing panes untouched", () => {
+    const panes = [
+      { ...createDefaultPane(), photoId: "p1" },
+      { ...createDefaultPane(), photoId: "p2" },
+      { ...createDefaultPane(), photoId: "p3" },
+      { ...createDefaultPane(), photoId: "p4" },
+    ];
+
+    const forward3 = rotatePanes(panes, 3, "forward");
+    expect(forward3.map((p) => p.photoId)).toEqual(["p3", "p1", "p2", "p4"]);
+
+    const backward3 = rotatePanes(panes, 3, "backward");
+    expect(backward3.map((p) => p.photoId)).toEqual(["p2", "p3", "p1", "p4"]);
+
+    const forward4 = rotatePanes(panes, 4, "forward");
+    expect(forward4.map((p) => p.photoId)).toEqual(["p4", "p1", "p2", "p3"]);
+
+    // 1-pane rotation is a no-op
+    expect(rotatePanes(panes, 1, "forward").map((p) => p.photoId)).toEqual([
+      "p1",
+      "p2",
+      "p3",
+      "p4",
     ]);
   });
 });

@@ -17,6 +17,8 @@ import {
   assignImportedPhotos,
   reconcilePaneAssignments,
   resolvePaneSourceId,
+  rotatePanes,
+  swapPanes,
 } from "./engine/assignments";
 import {
   downloadLayoutAsJpeg,
@@ -409,6 +411,28 @@ export function App() {
     },
     [commitConfig]
   );
+
+  const handleSwapPaneNext = useCallback(() => {
+    const count = templateDef.paneCount;
+    if (count < 2) return;
+    const nextIdx = (selectedPane + 1) % count;
+    commitConfig((prev) => ({
+      ...prev,
+      panes: swapPanes(prev.panes, selectedPane, nextIdx),
+    }));
+    if (count > 2) {
+      setSelectedPane(nextIdx);
+    }
+  }, [commitConfig, selectedPane, templateDef.paneCount]);
+
+  const handleRotatePanes = useCallback(() => {
+    const count = templateDef.paneCount;
+    if (count < 2) return;
+    commitConfig((prev) => ({
+      ...prev,
+      panes: rotatePanes(prev.panes, count, "forward"),
+    }));
+  }, [commitConfig, templateDef.paneCount]);
 
   const patchFrame = useCallback(
     (patch: Partial<FrameConfig>) => {
@@ -823,6 +847,8 @@ export function App() {
                 onSelectTemplate={handleSelectTemplate}
                 onSelectAspect={handleSelectAspect}
                 onUpdatePane={updatePane}
+                onSwapPaneNext={handleSwapPaneNext}
+                onRotatePanes={handleRotatePanes}
                 onBrowserUpload={handleBrowserUpload}
                 onRefreshPsDocs={handleRefreshPsDocs}
                 onPickUxpFiles={handleUxpPickFiles}

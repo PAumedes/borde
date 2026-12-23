@@ -104,3 +104,53 @@ export function findMissingAssignedPanes(
   }
   return missing;
 }
+
+/**
+ * Immutably swaps two panes (photo assignment, crop, zoom, fit mode, and caption).
+ * Out-of-bounds or equal indices safely return a shallow copy.
+ */
+export function swapPanes(
+  panes: readonly PaneState[],
+  indexA: number,
+  indexB: number
+): PaneState[] {
+  const next = panes.map((p) => ({ ...p }));
+  if (
+    indexA === indexB ||
+    indexA < 0 ||
+    indexB < 0 ||
+    indexA >= next.length ||
+    indexB >= next.length
+  ) {
+    return next;
+  }
+  const temp = next[indexA];
+  next[indexA] = next[indexB];
+  next[indexB] = temp;
+  return next;
+}
+
+/**
+ * Immutably rotates the first `activePaneCount` panes forward or backward
+ * while leaving any inactive trailing panes untouched.
+ */
+export function rotatePanes(
+  panes: readonly PaneState[],
+  activePaneCount: number,
+  direction: "forward" | "backward" = "forward"
+): PaneState[] {
+  const next = panes.map((p) => ({ ...p }));
+  const count = Math.min(Math.max(0, Math.floor(activePaneCount)), next.length);
+  if (count <= 1) return next;
+
+  const active = next.slice(0, count);
+  const rotated =
+    direction === "forward"
+      ? [active[count - 1], ...active.slice(0, count - 1)]
+      : [...active.slice(1), active[0]];
+
+  for (let i = 0; i < count; i++) {
+    next[i] = rotated[i];
+  }
+  return next;
+}
