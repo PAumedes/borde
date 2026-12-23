@@ -42,6 +42,16 @@ describe("resolveCanvasDimensions", () => {
 });
 
 describe("computeLayout", () => {
+  it("preserves useful pane widths when a large gutter competes with a small canvas", () => {
+    const cfg = createDefaultConfig();
+    Object.assign(cfg, {
+      aspectRatio: "custom", customWidth: 200, customHeight: 200,
+      template: "triptych-col",
+    });
+    Object.assign(cfg.passePartout, { marginPercent: 25, gutterPx: 80 });
+    expect(computeLayout(cfg).panes.map((pane) => pane.width)).toEqual([16, 16, 16]);
+  });
+
   it("applies uniform passe-partout and gallery bottom offset", () => {
     const cfg = createDefaultConfig();
     cfg.aspectRatio = "4:5";

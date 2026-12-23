@@ -28,6 +28,7 @@ interface PreviewCanvasProps {
   paneCount: number;
   selectedPane: number;
   loadedImages: Map<string, HTMLImageElement>;
+  layoutOnlyPreview: boolean;
   onSelectPane: (index: number) => void;
   onUpdatePane: (index: number, patch: Partial<PaneState>) => void;
   onSwapPanes: () => void;
@@ -45,6 +46,7 @@ export function PreviewCanvas({
   paneCount,
   selectedPane,
   loadedImages,
+  layoutOnlyPreview,
   onSelectPane,
   onUpdatePane,
   onSwapPanes,
@@ -70,8 +72,9 @@ export function PreviewCanvas({
       selectedPaneIndex: paneCount > 1 ? selectedPane : null,
       showSelectionOutline: paneCount > 1,
       showCarouselGuides: config.carouselSlides > 1,
+      emptyPaneHint: t("canvas.addPhoto"),
     });
-  }, [config, loadedImages, selectedPane, paneCount]);
+  }, [config, loadedImages, selectedPane, paneCount, t]);
 
   const hitTestPane = (clientX: number, clientY: number): number | null => {
     const canvas = canvasRef.current;
@@ -252,6 +255,7 @@ export function PreviewCanvas({
         )}
       </div>
 
+      {layoutOnlyPreview && <p className="hint-text">{t("canvas.layoutOnlyPreview")}</p>}
       <div className="pane-toolbar">
         <div className="pane-tabs">
           {Array.from({ length: paneCount }, (_, i) => (

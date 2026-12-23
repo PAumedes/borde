@@ -13,7 +13,7 @@ Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 6
 [![Photoshop UXP](https://img.shields.io/badge/Photoshop-UXP%20v24.4%2B-31A8FF.svg)](https://developer.adobe.com/photoshop/uxp/)
 [![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-22c55e.svg)](README.es.md)
 
-**[Try Live Web App](https://paumedes.github.io/borde/app/)** · **[Download Plugin (.ccx)](https://github.com/PAumedes/borde/releases/latest)** · **[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/borde/)** · **[Help Reference](https://paumedes.github.io/borde/help.html)**
+**[Try Live Web App](https://paumedes.github.io/borde/app/)** · **[Install in Photoshop](#installation)** · **[English](README.md)** · **[Español](README.es.md)** · **[Live Docs & How-To](https://paumedes.github.io/borde/)** · **[Help Reference](https://paumedes.github.io/borde/help.html)**
 
 </div>
 
@@ -35,7 +35,7 @@ Instagram aspect ratios, diptychs & triptychs, gallery passe-partout, Polaroid 6
 
 Preparing photographs for Instagram shouldn't feel like graphic design busywork. **Borde** stays quiet, intuitive, and photography-first:
 
-- **Instant, Slide & Film Frames**: Authentic physical proportions for **Polaroid 600**, **Fujifilm Instax Mini**, **Instax Square**, **Instax Wide**, **Kodak Ektachrome Diapo Slide** (with detached-border depth, subtle card shadow, rotation, and per-pane archival captions), plus full-width flat-scanned **35mm Film** & **70mm Cinema Film** strips.
+- **Instant, Slide & Film Frames**: Polaroid 600, Fujifilm Instax Mini, Square and Wide, Kodak Ektachrome slides, and perforated 35mm and 70mm film strips. A single film pane spans the canvas. Photoshop uses simplified editable frames; scanned textures, edge markings, and slide imprints are browser-only.
 - **Gallery Passe-Partout**: Uniform outer margin, museum bottom-weighted vertical offset, inner gutters, thin keylines, and custom or photo-sampled backgrounds (browser preview).
 - **Diptychs, Triptychs & 2×2 Quad Grid (Multi-Photo or Single-Photo)**: Single, Side-by-Side, Stacked, Full + Detail, 3 Columns, 3 Rows, Feature Left, Feature Top, and 2×2 Contact Sheet — with one-click pane Swap / Rotate and multi-photo or single-photo detail crops.
 - **Seamless Instagram Carousels (2–10 Slides)**: Slice wide panoramas or multi-photo spreads across 2–10 seamless slides with subtle monochrome cut guides in preview, zero-padded per-slide JPEG export, and Photoshop vertical slice guides in Layered PSD mode.
@@ -49,12 +49,7 @@ Preparing photographs for Instagram shouldn't feel like graphic design busywork.
 
 ## Installation
 
-### Option A — One-Click `.ccx` Installer (Recommended)
-1. Download `borde.ccx` from [GitHub Releases](https://github.com/PAumedes/borde/releases).
-2. Double-click the `.ccx` file to install via Creative Cloud Desktop.
-3. Open **Adobe Photoshop (v24.4+)** → **Plugins → Borde**.
-
-### Option B — Build & Load with UXP Developer Tool
+### Build & Load with UXP Developer Tool (Recommended)
 ```bash
 git clone https://github.com/PAumedes/borde.git
 cd borde
@@ -62,6 +57,9 @@ npm install
 npm run build:uxp
 ```
 In Adobe **UXP Developer Tool**, click **Add Plugin** → select `dist-uxp/manifest.json` → **Load**.
+In **Adobe Photoshop (v24.4+)**, open **Plugins → Borde**.
+
+If [GitHub Releases](https://github.com/PAumedes/borde/releases) has a `borde-vX.Y.Z.ccx` asset, you can install it instead by double-clicking it in Creative Cloud Desktop.
 
 ---
 

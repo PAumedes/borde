@@ -196,6 +196,7 @@ function drawFilmEdgeMarkings(
     7,
     Math.min(12.5 * renderScale, topBandH * 0.23)
   );
+  if (topBandH < markSize * 2 || bottomBandH < markSize || card.width < markSize * 24) return;
 
   ctx.save();
   ctx.font = `600 ${Math.round(markSize)}px "Inter", system-ui, -apple-system, sans-serif`;
@@ -267,6 +268,10 @@ export function drawFilmStripBackdrop(
     return;
   }
 
+  oCtx.save();
+  oCtx.beginPath();
+  oCtx.rect(pad, pad, card.width, card.height);
+  oCtx.clip();
   drawFilmBaseGradient(oCtx, card.width, card.height, pad);
   drawFilmRebateTexture(oCtx, card.width, card.height, pad);
   if (is70) {
@@ -275,9 +280,11 @@ export function drawFilmStripBackdrop(
   drawFilmGateFrame(oCtx, card, photo, pad, renderScale);
   drawFilmPerforations(oCtx, card, geom.sprockets, pad, renderScale);
   drawFilmEdgeMarkings(oCtx, card, photo, is70, paneIndex, pad, renderScale);
+  oCtx.restore();
 
   // Composite flat punched film strip cleanly onto main canvas (no floating card shadow)
   ctx.save();
   ctx.drawImage(off, card.x - pad, card.y - pad);
   ctx.restore();
+  off.width = off.height = 1;
 }

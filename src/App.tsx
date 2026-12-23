@@ -24,6 +24,7 @@ import {
   downloadLayoutAsJpeg,
   sampleMutedColorFromImage,
 } from "./engine/canvasRenderer";
+import { canExportCanvas, MAX_EXPORT_EDGE, MAX_EXPORT_PIXELS } from "./engine/canvasUtils";
 import {
   canUndo,
   createHistory,
@@ -84,6 +85,7 @@ import {
   loadPhotoshopDocumentThumbnails,
   pickUxpLocalPhotos,
   runPhotoshopBuild,
+  UnavailablePhotosError,
 } from "./uxp/photoshopBridge";
 
 type PanelTab = "layout" | "frame" | "grain" | "presets" | "export";
@@ -132,9 +134,11 @@ export function App() {
 
   const startedDecodeIdsRef = useRef<Set<string>>(new Set());
   const ownedUrlsRef = useRef<Set<string>>(new Set());
+  const nextUploadIdRef = useRef(0);
 
   const t = useMemo(() => createTranslator(locale), [locale]);
   const layout = useMemo(() => computeLayout(config), [config]);
+  const browserExportTooLarge = !inUxp && !canExportCanvas(layout.canvasWidth, layout.canvasHeight);
   const templateDef = useMemo(
     () => getTemplateDef(config.template),
     [config.template]
@@ -221,6 +225,7 @@ export function App() {
       startedDecodeIdsRef.current.add(asset.id);
       const img = new Image();
       img.onload = () => {
+        if (!startedDecodeIdsRef.current.has(asset.id)) return;
         setLoadedImages((prev) => {
           const next = new Map(prev);
           next.set(asset.id, img);
@@ -237,6 +242,7 @@ export function App() {
         }
       };
       img.onerror = () => {
+        if (!startedDecodeIdsRef.current.has(asset.id)) return;
         setFailedImageIds((prev) => {
           const next = new Set(prev);
           next.add(asset.id);
@@ -507,11 +513,11 @@ export function App() {
     (files: readonly File[], targetPane: number) => {
       if (files.length === 0) return;
 
-      const newAssets: PhotoAsset[] = files.map((file, idx) => {
+      const newAssets: PhotoAsset[] = files.map((file) => {
         const url = URL.createObjectURL(file);
         ownedUrlsRef.current.add(url);
         return {
-          id: `upload-${Date.now()}-${idx}`,
+          id: `upload-${++nextUploadIdRef.current}`,
           name: file.name,
           width: 1080,
           height: 1080,
@@ -544,6 +550,28 @@ export function App() {
     if (!files || files.length === 0) return;
     importBrowserFiles(Array.from(files), selectedPane);
     e.target.value = "";
+  };
+
+  const removeBrowserPhoto = (asset: PhotoAsset) => {
+    if (!ownedUrlsRef.current.delete(asset.previewUrl)) return;
+    URL.revokeObjectURL(asset.previewUrl);
+    startedDecodeIdsRef.current.delete(asset.id);
+    setLoadedImages((prev) => {
+      const next = new Map(prev);
+      next.delete(asset.id);
+      return next;
+    });
+    setFailedImageIds((prev) => {
+      const next = new Set(prev);
+      next.delete(asset.id);
+      return next;
+    });
+    const remaining = photos.filter((photo) => photo.id !== asset.id);
+    setPhotos(remaining);
+    setHistory((prev) => replacePresentHistory(prev, {
+      ...prev.present,
+      panes: reconcilePaneAssignments(prev.present.panes, remaining),
+    }));
   };
 
   const handleUxpPickFiles = async () => {
@@ -626,6 +654,13 @@ export function App() {
   };
 
   const handleExport = async () => {
+    if (!inUxp && layout.panes.some((_, i) => {
+      const id = resolvePaneSourceId(config.panes, i, config.sourceMode);
+      return id != null && (failedImageIds.has(id) || !photos.some((photo) => photo.id === id));
+    })) {
+      setStatusMessage({ key: "status.failedAssignedPhoto" });
+      return;
+    }
     if (!inUxp && hasPendingAssignedBrowserImages()) {
       setStatusMessage({ key: "status.imagesPending" });
       return;
@@ -685,11 +720,12 @@ export function App() {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setStatusMessage({
-        key: "status.exportFailed",
-        params: { message },
-      });
+      if (err instanceof UnavailablePhotosError) {
+        setStatusMessage({ key: "status.unavailablePhotos", params: { panes: err.panes.join(", ") } });
+      } else {
+        console.error("Borde export failed", err);
+        setStatusMessage({ key: "status.exportFailedGeneric" });
+      }
     } finally {
       setIsExporting(false);
     }
@@ -805,6 +841,10 @@ export function App() {
           paneCount={templateDef.paneCount}
           selectedPane={selectedPane}
           loadedImages={loadedImages}
+          layoutOnlyPreview={inUxp && layout.panes.some((_, index) => {
+            const id = resolvePaneSourceId(config.panes, index, config.sourceMode);
+            return id != null && !loadedImages.has(id);
+          })}
           onSelectPane={setSelectedPane}
           onUpdatePane={updatePane}
           onSwapPanes={handleSwapPanes}
@@ -852,6 +892,7 @@ export function App() {
                 onBrowserUpload={handleBrowserUpload}
                 onRefreshPsDocs={handleRefreshPsDocs}
                 onPickUxpFiles={handleUxpPickFiles}
+                onRemoveBrowserPhoto={removeBrowserPhoto}
                 t={t}
               />
             )}
@@ -907,13 +948,17 @@ export function App() {
             <button
               type="button"
               className="primary-btn"
-              disabled={isExporting}
+              disabled={isExporting || browserExportTooLarge}
               onClick={handleExport}
             >
               {exportLabel}
             </button>
             <div className="status-line" role="status" aria-live="polite">
-              {formatStatusMessage(statusMessage, t)}
+              {browserExportTooLarge
+                ? t("status.browserExportLimit", {
+                    edge: MAX_EXPORT_EDGE, mp: MAX_EXPORT_PIXELS / 1_000_000,
+                  })
+                : formatStatusMessage(statusMessage, t)}
             </div>
           </footer>
         </aside>

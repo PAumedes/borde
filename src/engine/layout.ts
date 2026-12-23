@@ -357,13 +357,20 @@ export function computeLayout(config: LayoutConfig): ComputedLayout {
   };
 }
 
+const MIN_SPLIT_PANE_PX = 16;
+
+function minimumSplitPaneSize(span: number, segments: number): number {
+  return Math.max(1, Math.min(MIN_SPLIT_PANE_PX, Math.floor(span / segments)));
+}
+
 function capAxisGutter(
   totalSpan: number,
   requestedGutter: number,
   segments: number
 ): number {
   const gaps = Math.max(1, segments - 1);
-  const maxGutter = Math.max(0, Math.floor((totalSpan - segments) / gaps));
+  const reserved = minimumSplitPaneSize(totalSpan, segments) * segments;
+  const maxGutter = Math.max(0, Math.floor((totalSpan - reserved) / gaps));
   return clamp(requestedGutter, 0, maxGutter);
 }
 
@@ -379,7 +386,8 @@ function splitAxisTwo(
   const total = axis === "x" ? width : height;
   const effGutter = capAxisGutter(total, gutter, 2);
   const avail = Math.max(2, total - effGutter);
-  const first = clamp(Math.round(avail * ratio), 1, avail - 1);
+  const minPane = minimumSplitPaneSize(total, 2);
+  const first = clamp(Math.round(avail * ratio), minPane, avail - minPane);
   const second = avail - first;
   if (axis === "x") {
     return [

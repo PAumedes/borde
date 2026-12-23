@@ -60,11 +60,21 @@ export interface UxpPsModule {
   imaging?: UxpImagingModule;
 }
 
+export class UnavailablePhotosError extends Error {
+  constructor(readonly panes: number[]) {
+    super(`Assigned photo is no longer available for pane(s): ${panes.join(", ")}. Refresh open documents or reassign.`);
+  }
+}
+
 export interface PsDocument {
   id: number;
   title: string;
   width: number;
   height: number;
+  layers?: Array<{
+    id: number;
+    duplicate: (destination: PsDocument) => Promise<{ id: number }>;
+  }>;
 }
 
 export interface UxpModule {
@@ -86,7 +96,7 @@ export interface UxpModule {
     };
   };
   shell?: {
-    openExternal?: (url: string) => Promise<string | void>;
+    openExternal?: (url: string, developerText: string) => Promise<string>;
   };
 }
 
@@ -145,17 +155,13 @@ function getUxp(): UxpModule {
   return req("uxp") as UxpModule;
 }
 
-export async function openExternalUrl(url: string): Promise<void> {
+export async function openExternalUrl(url: string, developerText: string): Promise<void> {
   if (isUxpEnvironment()) {
-    try {
-      const uxp = getUxp();
-      if (uxp.shell?.openExternal) {
-        const errMsg = await uxp.shell.openExternal(url);
-        if (!errMsg) return;
-      }
-    } catch {
-      // Fall back to window.open below
-    }
+    const shell = getUxp().shell;
+    if (!shell?.openExternal) throw new Error("External links are unavailable in this host.");
+    const result = await shell.openExternal(url, developerText);
+    if (result) throw new Error(result);
+    return;
   }
   window.open(url, "_blank", "noopener,noreferrer");
 }
@@ -282,21 +288,16 @@ async function placeAssetIntoWorkingDoc(
       );
     }
 
-    let copyErr: unknown = null;
+    let layerId: number;
+    let transferFailed = false;
     try {
-      await bp(
-        [
-          {
-            _obj: "set",
-            _target: [{ _ref: "channel", _property: "selection" }],
-            to: { _enum: "ordinal", _value: "allEnum" },
-          },
-          { _obj: "copyMerged" },
-        ],
-        "Copy merged pixels from duplicate"
-      );
+      const mergedLayer = dupDoc.layers?.[0];
+      const workingDoc = ps.app.documents.find((doc) => doc.id === workingDocId);
+      if (!mergedLayer || !workingDoc) throw new Error("Cannot transfer the merged source layer.");
+      layerId = (await mergedLayer.duplicate(workingDoc)).id;
     } catch (err) {
-      copyErr = err;
+      transferFailed = true;
+      throw err;
     } finally {
       try {
         await bp(
@@ -304,18 +305,16 @@ async function placeAssetIntoWorkingDoc(
           "Close temporary duplicate document"
         );
       } catch (closeErr) {
-        if (!copyErr) throw closeErr;
+        if (!transferFailed) throw closeErr;
       }
     }
-    if (copyErr) throw copyErr;
-
     await bp(
       [
         { _obj: "select", _target: [{ _ref: "document", _id: workingDocId }] },
-        { _obj: "paste" },
+        { _obj: "select", _target: [{ _ref: "layer", _id: layerId }], makeVisible: true },
         { _obj: "newPlacedLayer" },
       ],
-      "Paste Smart Object into working document"
+      "Convert transferred layer to a Smart Object"
     );
   } else if (asset.uxpFileEntry || asset.nativePath) {
     const filePath = asset.uxpFileEntry
@@ -433,13 +432,20 @@ async function buildPaneLayer(
   );
 
   const paneEffects = buildPaneLayerEffectsDescriptor({
-    keylinePx,
+    keylinePx: frameGeom.family === "gallery"
+      ? Math.min(keylinePx, Math.floor(Math.min(targetPhotoRect.width, targetPhotoRect.height) / 2))
+      : 0,
     keylineColor: config.passePartout.keylineColor,
     recessedAperture: frameGeom.hasInnerShadow,
     photoWidthPx: targetPhotoRect.width,
   });
   if (paneEffects) {
     await bp([paneEffects], `Apply layer effects to Pane ${paneIndex + 1}`);
+  }
+
+  if (config.grain.target === "photos") {
+    const grainSteps = buildGrainDescriptors(config.grain, null);
+    if (grainSteps.length) await bp(grainSteps, `Apply grain to Pane ${paneIndex + 1}`);
   }
 
   const paneCaption = resolvePaneCaption(paneState, config.frame.caption);
@@ -464,18 +470,20 @@ export async function runPhotoshopBuild(
   const ps = getPhotoshop();
   const uxp = getUxp();
   const layout = computeLayout(config);
-  const photoMap = new Map(photos.map((p) => [p.id, p]));
-  const missingPanes = findMissingAssignedPanes(
-    config.panes,
-    layout.panes.length,
-    config.sourceMode,
-    photos
-  );
-  if (missingPanes.length > 0) {
-    throw new Error(
-      `Assigned photo is no longer available for pane(s): ${missingPanes.map((i) => i + 1).join(", ")}. Refresh open documents or reassign.`
+  const validateSources = () => {
+    const openIds = new Set(ps.app.documents.map((doc) => doc.id));
+    const available = photos.filter((p) =>
+      p.psDocumentId != null ? openIds.has(p.psDocumentId) : Boolean(p.uxpFileEntry || p.nativePath)
     );
-  }
+    const missingPanes = findMissingAssignedPanes(
+      config.panes, layout.panes.length, config.sourceMode, available
+    );
+    if (missingPanes.length > 0) {
+      throw new UnavailablePhotosError(missingPanes.map((i) => i + 1));
+    }
+    return new Map(available.map((p) => [p.id, p]));
+  };
+  validateSources();
 
   let saveEntry: UxpFileEntry | null = null;
   let saveFolder: UxpFolderEntry | null = null;
@@ -515,6 +523,7 @@ export async function runPhotoshopBuild(
 
   await ps.core.executeAsModal(
     async () => {
+      const photoMap = validateSources();
       const bp: BatchPlayRunner = async (descriptors, stepName) => {
         const res = await ps.action.batchPlay(descriptors, {
           synchronousExecution: true,
@@ -581,7 +590,9 @@ export async function runPhotoshopBuild(
           );
         }
 
-        const grainSteps = buildGrainDescriptors(config.grain, "Photos");
+        const grainSteps = config.grain.target === "canvas"
+          ? buildGrainDescriptors(config.grain)
+          : [];
         if (grainSteps.length > 0) {
           await bp(grainSteps, "Apply non-destructive film grain");
         }

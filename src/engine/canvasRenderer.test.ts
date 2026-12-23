@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { renderLayoutToContext } from "./canvasRenderer";
 import { createDefaultConfig } from "./layout";
+import { assertExportDimensions } from "./canvasUtils";
+
+it("rejects overlong but low-area browser exports", () => {
+  expect(() => assertExportDimensions(12_000, 400)).toThrow(/browser canvas limit/);
+  expect(() => assertExportDimensions(2160, 3840)).not.toThrow();
+});
 
 interface RecordedOp {
   op: string;

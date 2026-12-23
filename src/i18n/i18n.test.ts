@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ASPECT_RATIO_PRESETS, BACKGROUND_SWATCHES } from "../engine/layout";
 import {
   createTranslator,
   formatStatusMessage,
@@ -7,6 +8,17 @@ import {
 } from "./translations";
 
 describe("EN/ES i18n translations", () => {
+  it("translates tooltips for every aspect ratio and color swatch", () => {
+    const keys = [
+      ...ASPECT_RATIO_PRESETS.map(({ id }) => `layout.aspect.${id}`),
+      ...BACKGROUND_SWATCHES.map(({ hex }) => `frame.swatch.${hex}`),
+    ];
+    for (const key of keys) {
+      expect(translations.en).toHaveProperty([key]);
+      expect(translations.es).toHaveProperty([key]);
+      expect(Reflect.get(translations.es, key)).not.toBe(Reflect.get(translations.en, key));
+    }
+  });
   it("has 100% key parity between English and Spanish dictionaries", () => {
     const enKeys = Object.keys(translations.en).sort();
     const esKeys = Object.keys(translations.es).sort();
