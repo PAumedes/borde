@@ -15,6 +15,19 @@ export function resolvePaneSourceId(
   return panes[paneIndex]?.photoId ?? null;
 }
 
+export function hasFailedAssignedPhoto(
+  panes: readonly PaneState[],
+  visiblePaneCount: number,
+  sourceMode: SourceMode,
+  failedImageIds: ReadonlySet<string>
+): boolean {
+  for (let i = 0; i < visiblePaneCount; i++) {
+    const id = resolvePaneSourceId(panes, i, sourceMode);
+    if (id != null && failedImageIds.has(id)) return true;
+  }
+  return false;
+}
+
 /**
  * Clears pane photo assignments that reference photos no longer present in `availablePhotos`.
  * If `autoAssignFirst` is true and pane 0 became empty while photos exist, assigns the first available photo.

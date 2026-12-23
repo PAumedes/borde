@@ -15,6 +15,8 @@ import { PresetsTab } from "./components/PresetsTab";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import {
   assignImportedPhotos,
+  findMissingAssignedPanes,
+  hasFailedAssignedPhoto,
   reconcilePaneAssignments,
   resolvePaneSourceId,
   rotatePanes,
@@ -140,6 +142,9 @@ export function App() {
   const t = useMemo(() => createTranslator(locale), [locale]);
   const layout = useMemo(() => computeLayout(config), [config]);
   const browserExportTooLarge = !inUxp && !canExportCanvas(layout.canvasWidth, layout.canvasHeight);
+  const browserDecodeFailed = !inUxp && hasFailedAssignedPhoto(
+    config.panes, layout.panes.length, config.sourceMode, failedImageIds
+  );
   const templateDef = useMemo(
     () => getTemplateDef(config.template),
     [config.template]
@@ -538,10 +543,7 @@ export function App() {
           templateDef.paneCount
         ),
       }));
-      setStatusMessage({
-        key: "status.loadedPhotos",
-        params: { count: newAssets.length },
-      });
+      setStatusMessage(null);
     },
     [commitConfig, templateDef.paneCount]
   );
@@ -652,16 +654,19 @@ export function App() {
   };
 
   const handleExport = async () => {
-    if (!inUxp && layout.panes.some((_, i) => {
-      const id = resolvePaneSourceId(config.panes, i, config.sourceMode);
-      return id != null && (failedImageIds.has(id) || !photos.some((photo) => photo.id === id));
-    })) {
-      setStatusMessage({ key: "status.failedAssignedPhoto" });
-      return;
-    }
-    if (!inUxp && hasPendingAssignedBrowserImages()) {
-      setStatusMessage({ key: "status.imagesPending" });
-      return;
+    if (!inUxp) {
+      if (browserDecodeFailed) return;
+      const missing = findMissingAssignedPanes(
+        config.panes, layout.panes.length, config.sourceMode, photos
+      );
+      if (missing.length > 0) {
+        setStatusMessage({ key: "status.failedAssignedPhoto" });
+        return;
+      }
+      if (hasPendingAssignedBrowserImages()) {
+        setStatusMessage({ key: "status.imagesPending" });
+        return;
+      }
     }
 
     setIsExporting(true);
@@ -880,6 +885,7 @@ export function App() {
                 templateDef={templateDef}
                 selectedPane={selectedPane}
                 photos={photos}
+                failedImageIds={failedImageIds}
                 inUxp={inUxp}
                 onPatchConfig={patchConfig}
                 onSelectTemplate={handleSelectTemplate}
@@ -952,7 +958,9 @@ export function App() {
               {exportLabel}
             </button>
             <div className="status-line" role="status" aria-live="polite">
-              {browserExportTooLarge
+              {browserDecodeFailed
+                ? t("status.failedAssignedPhoto")
+                : browserExportTooLarge
                 ? t("status.browserExportLimit", {
                     edge: MAX_EXPORT_EDGE, mp: MAX_EXPORT_PIXELS / 1_000_000,
                   })

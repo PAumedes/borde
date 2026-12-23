@@ -22,6 +22,7 @@ interface LayoutTabProps {
   templateDef: TemplateDefinition;
   selectedPane: number;
   photos: PhotoAsset[];
+  failedImageIds: ReadonlySet<string>;
   inUxp: boolean;
   onPatchConfig: (patch: Partial<LayoutConfig>) => void;
   onSelectTemplate: (id: TemplateId) => void;
@@ -41,6 +42,7 @@ export function LayoutTab({
   templateDef,
   selectedPane,
   photos,
+  failedImageIds,
   inUxp,
   onPatchConfig,
   onSelectTemplate,
@@ -280,7 +282,9 @@ export function LayoutTab({
                   onClick={() => onUpdatePane(targetPaneIdx, { photoId: photo.id })}
                   title={`${photo.name} (${photo.width}×${photo.height})`}
                 >
-                  {photo.previewUrl ? (
+                  {!inUxp && failedImageIds.has(photo.id) ? (
+                    <div className="photo-thumb-placeholder">{t("layout.photoDecodeFailed")}</div>
+                  ) : photo.previewUrl ? (
                     <img src={photo.previewUrl} alt={photo.name} />
                   ) : (
                     <div className="photo-thumb-placeholder">PSD</div>

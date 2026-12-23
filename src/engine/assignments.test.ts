@@ -3,6 +3,7 @@ import {
   assignImportedPhotos,
   filterImageFiles,
   findMissingAssignedPanes,
+  hasFailedAssignedPhoto,
   reconcilePaneAssignments,
   resolvePaneSourceId,
   rotatePanes,
@@ -64,6 +65,21 @@ describe("pane photo assignment policy", () => {
     expect(reconciled[0].photoId).toBeNull();
     expect(reconciled[1].photoId).toBe("open-doc");
     expect(findMissingAssignedPanes(reconciled, 2, "multi", available)).toEqual([]);
+  });
+
+  it("shows a decode failure only while the failed upload is assigned to a visible pane", () => {
+    const failed = new Set(["corrupt"]);
+    const panes = [createDefaultPane("ready"), createDefaultPane("corrupt")];
+    expect(hasFailedAssignedPhoto(panes, 2, "multi", new Set())).toBe(false);
+    expect(hasFailedAssignedPhoto(panes, 2, "multi", failed)).toBe(true);
+    expect(hasFailedAssignedPhoto(panes, 1, "multi", failed)).toBe(false);
+    expect(hasFailedAssignedPhoto(panes, 2, "single", failed)).toBe(false);
+    expect(hasFailedAssignedPhoto([panes[1], panes[0]], 2, "single", failed)).toBe(true);
+
+    const removed = reconcilePaneAssignments(panes, [makePhoto("ready")]);
+    expect(hasFailedAssignedPhoto(removed, 2, "multi", failed)).toBe(false);
+    const reassigned = [panes[0], createDefaultPane("replacement")];
+    expect(hasFailedAssignedPhoto(reassigned, 2, "multi", failed)).toBe(false);
   });
 
   it("filters dropped files to supported images by MIME type or extension", () => {
